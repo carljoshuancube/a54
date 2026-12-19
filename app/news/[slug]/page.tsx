@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LiveTickerSidebar } from "@/components/LiveTickerSidebar";
 import { ArticleBody, ArticleCard, ArticleMeta } from "@/components/news";
+import { SaveStoryImage } from "@/components/SaveStoryImage";
 import { StoryTracker } from "@/components/StoryTracker";
 import { Tag } from "@/components/ui";
 import { COUNTRY_BY_SLUG } from "@/lib/data/countries";
@@ -42,6 +43,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           {article.sectorTags.map((s) => <Tag key={s}>{s}</Tag>)}
         </div>
         <p className="mt-4 text-xs text-muted">By {article.author}</p>
+        <SaveStoryImage article={{ id: article.id, slug: article.slug, headline: article.headline, dek: article.dek, coverImage: article.coverImage }} />
         {article.coverImage && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={article.coverImage} alt="" className="mt-6 aspect-[16/9] w-full rounded-3xl object-cover" />
