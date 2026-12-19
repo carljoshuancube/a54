@@ -57,7 +57,14 @@ const MANSA = {
   paths: {
     exchanges: "/markets/exchanges",
     stocks: (code: string) => `/markets/exchanges/${encodeURIComponent(code)}/stocks?limit=500`,
+    forex: "/markets/forex",
+    commodities: "/markets/commodities",
   },
+  /** a54 exchange code → Mansa exchange code (Mansa keys most exchanges by country). */
+  codes: {
+    JSE: "SOUTHAFRICA", NGX: "NIGERIA", NSE: "KENYA", GSE: "GHANA", BRVM: "IVORYCOAST", EGX: "EGYPT", CSE: "MOROCCO",
+    ZSE: "ZIMBABWE", VFEX: "VFEX", BSE: "BOTSWANA", LuSE: "ZAMBIA", DSE: "TANZANIA", USE: "UGANDA", SEM: "MAURITIUS", RSE: "RWANDA",
+  } as Record<string, string>,
 };
 
 async function mansaGet<T>(path: string): Promise<T | null> {
@@ -83,7 +90,27 @@ type MansaStock = { ticker?: string; symbol?: string; price?: number | null; las
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
 // ───────────────────────── public API ─────────────────────────
+type MansaFx = { pair?: string; base?: string; quote?: string; rate?: number | null };
+type MansaCommodity = { symbol?: string; name?: string; price?: number | null; unit?: string; change_pct?: number | null };
+
 export async function getFx(): Promise<FxQuote[]> {
+  const live = await mansaGet<MansaFx[]>(MANSA.paths.forex);
+  if (live?.length) {
+    const perUsd = new Map<string, number>();
+    for (const r of live) {
+      const rate = num(r.rate);
+      if (!rate || rate <= 0) continue;
+      if (r.base === "USD" && r.quote) perUsd.set(r.quote.toUpperCase(), rate);
+      else if (r.quote === "USD" && r.base) perUsd.set(r.base.toUpperCase(), 1 / rate);
+    }
+    if (perUsd.size) {
+      const xof = perUsd.get("XOF");
+      if (xof && !perUsd.has("XAF")) perUsd.set("XAF", xof);
+      const zar = perUsd.get("ZAR");
+      if (zar) for (const c of ["NAD", "LSL", "SZL"]) if (!perUsd.has(c)) perUsd.set(c, zar);
+      return FX_SEED.map((q) => (perUsd.has(q.code) ? { ...q, perUsd: +perUsd.get(q.code)!.toPrecision(6) } : q));
+    }
+  }
   return FX_SEED.map((q) => {
     if (q.code === "USD" || q.code === "ZWG" || q.ytdChange === 0) return q;
     const t = tick(`fx:${q.code}`, q.perUsd, -q.change24h, 0.0006);
@@ -97,7 +124,7 @@ export async function getExchanges(): Promise<ExchangeView[]> {
   const liveByCode = new Map((live ?? []).map((e) => [(e.code ?? e.exchange_code ?? "").toUpperCase(), e]));
 
   return EXCHANGES.map((ex) => {
-    const l = liveByCode.get(ex.code.toUpperCase());
+    const l = liveByCode.get((MANSA.codes[ex.code] ?? ex.code).toUpperCase()) ?? liveByCode.get(ex.code.toUpperCase());
     let indexValue = ex.indexValue;
     let change24h = ex.change24h;
     if (l && num(l.index_value) !== undefined) {
@@ -131,7 +158,7 @@ export async function getStocks(filter: { exchange?: string; sector?: string; co
   // Overlay live quotes per exchange when Mansa is configured.
   if (MANSA.key) {
     const codes = [...new Set(stocks.map((s) => s.exchangeCode))];
-    const results = await Promise.all(codes.map((c) => mansaGet<MansaStock[]>(MANSA.paths.stocks(c))));
+    const results = await Promise.all(codes.map((c) => mansaGet<MansaStock[]>(MANSA.paths.stocks(MANSA.codes[c] ?? c))));
     const live = new Map<string, MansaStock>();
     results.forEach((list) => (list ?? []).forEach((q) => live.set((q.ticker ?? q.symbol ?? "").toUpperCase(), q)));
     stocks = stocks.map((s) => {
@@ -157,7 +184,19 @@ export async function getStocks(filter: { exchange?: string; sector?: string; co
   return stocks;
 }
 
+const COMMODITY_MATCH: Record<string, RegExp> = { XAU: /gold/i, XPT: /platinum/i, HG: /copper/i, CC: /cocoa/i, KC: /coffee/i, BRN: /brent|crude/i, LI: /lithium/i, TEA: /\btea\b/i };
+
 export async function getCommodities(): Promise<Commodity[]> {
+  const live = await mansaGet<MansaCommodity[]>(MANSA.paths.commodities);
+  if (live?.length) {
+    return COMMODITIES.map((c) => {
+      const m = live.find((x) => COMMODITY_MATCH[c.symbol]?.test(`${x.name ?? ""} ${x.symbol ?? ""}`));
+      const price = num(m?.price);
+      if (!m || !price || price <= 0) return c;
+      const k = price / c.history[c.history.length - 1];
+      return { ...c, price, unit: m.unit || c.unit, change24h: num(m.change_pct) ?? c.change24h, history: c.history.map((v) => +(v * k).toPrecision(6)) };
+    });
+  }
   return COMMODITIES.map((c) => {
     const t = tick(`cm:${c.symbol}`, c.price, c.change24h, 0.0025);
     const history = [...c.history.slice(0, -1), +t.value.toPrecision(6)];
