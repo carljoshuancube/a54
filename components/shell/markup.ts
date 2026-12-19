@@ -241,6 +241,7 @@ export const SHELL_MARKUP = String.raw`
       <button class="skip" id="fwd1" aria-label="One day forward">+1d</button>
       <button class="hbtn" id="plAdd" aria-label="Add to portfolio"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
+    <button class="plsave" id="plSave" type="button"><svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M5 15l4-5 3 3 6-7"/></svg>Save chart for WhatsApp</button>
   </div>
 </div>
 
@@ -266,8 +267,8 @@ export const SHELL_MARKUP = String.raw`
   <div class="shc">
     <h4><span id="shT">Story image</span><button class="x" id="shX" aria-label="Close">×</button></h4>
     <div class="shp"><img id="shImg" alt="Story image preview"><span class="shspin" aria-hidden="true"></span></div>
-    <button class="shsave" id="shSave" type="button"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>Save image</button>
-    <div class="shb"><button id="shCopy">Copy text</button><a class="wa" id="shWa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp</a></div>
+    <button class="shsave" id="shSave" type="button"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span id="shSaveT">Save image</span></button>
+    <div class="shb"><button id="shCopy">Copy caption</button><a class="wa" id="shWa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp</a></div>
     <p class="shs" id="shS">1080 × 1920 · on a phone you can also press and hold the picture</p>
   </div>
 </div>

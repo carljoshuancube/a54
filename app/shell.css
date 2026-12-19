@@ -693,3 +693,10 @@ em.up{color:rgb(var(--up))}em.dn{color:rgb(var(--down))}
 .fxv{display:grid;text-align:right}.fxv b{font-size:16px;font-variant-numeric:tabular-nums}.fxv span{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .fxch{display:grid;text-align:right;gap:2px}.fxch .ytd em{font-size:11px;opacity:.85}
 @media (max-width:520px){.fxhi{grid-template-columns:1fr 1fr}.fxhi .fxc:last-child{grid-column:1/-1}.fxtools{grid-template-columns:1fr}.fxr{grid-template-columns:30px minmax(0,1fr) auto 66px;gap:8px;padding:10px}.fxf{font-size:18px}.fxhead{display:none}.fxn u{display:none}.fxv b{font-size:15px}.fxconv{padding:12px}.fxin input,.fxin b{font-size:20px}}
+
+/* stock player: save chart */
+.plsave{margin:14px auto 0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;border:0;background:#ff7a1a;color:#1a0f08;font:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 10px 28px rgb(255 122 26/.35)}
+.plsave svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.shm{z-index:80}
+.shm.chart .shp{aspect-ratio:4/5;height:min(52svh,520px)}
+.shm.chart .shp img{object-fit:contain}
