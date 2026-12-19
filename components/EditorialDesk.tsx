@@ -76,6 +76,7 @@ export function EditorialDesk({
   claudeOn,
   uploadsOn,
   stats,
+  openId,
 }: {
   initial: Article[];
   countries: Country[];
@@ -84,8 +85,10 @@ export function EditorialDesk({
   claudeOn: boolean;
   uploadsOn: boolean;
   stats: Record<string, Counts>;
+  /** Open this story first (from the calendar). */
+  openId?: string;
 }) {
-  const first = initial.find((a) => a.status === "DRAFT") ?? initial[0];
+  const first = (openId && initial.find((a) => a.id === openId)) || initial.find((a) => a.status === "DRAFT") || initial[0];
   const [articles, setArticles] = useState<Article[]>(initial);
   const [filter, setFilter] = useState<Filter>("ALL");
   const [selectedId, setSelectedId] = useState<string | null>(first?.id ?? null);
