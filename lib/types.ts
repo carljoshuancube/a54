@@ -193,8 +193,8 @@ export interface MortgageProfile {
   notes: string;
 }
 
-export type ArticleCategory = "Market Wrap" | "Commodities" | "Policy & Macro" | "Cross-Border Guide" | "Company News" | "Features";
-export const ARTICLE_CATEGORIES: ArticleCategory[] = ["Market Wrap", "Commodities", "Policy & Macro", "Cross-Border Guide", "Company News", "Features"];
+export type ArticleCategory = "Market Wrap" | "Commodities" | "Policy & Macro" | "Cross-Border Guide" | "Company News" | "Features" | "Investor Series";
+export const ARTICLE_CATEGORIES: ArticleCategory[] = ["Market Wrap", "Commodities", "Policy & Macro", "Cross-Border Guide", "Company News", "Features", "Investor Series"];
 
 export interface ArticleTable {
   caption: string;

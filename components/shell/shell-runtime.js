@@ -20,7 +20,7 @@ const px=lo=>(lo+20)*10,py=la=>(38-la)*10;
 const pth=pts=>'M'+pts.map(([a,b])=>px(a).toFixed(1)+','+py(b).toFixed(1)).join('L')+'Z';
 
 /* ---------- generated art (no photos) ---------- */
-const HUES={Banking:'#3b82f6',Telecoms:'#a855f7',Mining:'#d4a017',Agriculture:'#22a55e',Energy:'#f97316','Consumer Goods':'#ec4899','Market Wrap':'var(--A)',Commodities:'#d4a017','Policy & Macro':'#3b82f6','Cross-Border Guide':'#14b8a6','Company News':'#a855f7',Features:'#ec4899'};
+const HUES={Banking:'#3b82f6',Telecoms:'#a855f7',Mining:'#d4a017',Agriculture:'#22a55e',Energy:'#f97316','Consumer Goods':'#ec4899','Market Wrap':'var(--A)',Commodities:'#d4a017','Policy & Macro':'#3b82f6','Cross-Border Guide':'#14b8a6','Company News':'#a855f7',Features:'#ec4899','Investor Series':'#d4a017'};
 let artN=0;
 function art(o){
   const id='g'+(++artN),hue=o.hue||'var(--A)',W=400,H=o.h||500,s=o.series||[];
