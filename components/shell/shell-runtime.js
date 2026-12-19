@@ -179,14 +179,15 @@ $('miniX').onclick=()=>setLive(false);
 $('miniOpen').onclick=()=>go('markets');
 
 /* ---------- navigation ---------- */
-const VIEWS={home:'',news:'newsopen',markets:'podsopen',library:'libopen',you:'open',admin:'adminopen'};
-function closeAll(){Object.values(VIEWS).forEach(c=>c&&de.classList.remove(c));['news','lib','drawer','adm'].forEach(id=>{$(id).setAttribute('aria-hidden','true')});$('pods').setAttribute('aria-hidden','true');$('pods').inert=true}
+const VIEWS={home:'',news:'newsopen',markets:'podsopen',library:'libopen',you:'open',admin:'adminopen',fx:'fxopen'};
+function closeAll(){Object.values(VIEWS).forEach(c=>c&&de.classList.remove(c));['news','lib','drawer','adm','fxd'].forEach(id=>{$(id).setAttribute('aria-hidden','true')});$('pods').setAttribute('aria-hidden','true');$('pods').inert=true}
 function setView(v){
   closeAll();if(VIEWS[v])de.classList.add(VIEWS[v]);
   if(v==='news')$('news').setAttribute('aria-hidden','false');
   if(v==='library'){$('lib').setAttribute('aria-hidden','false');loadVideos()}
   if(v==='you'){$('drawer').setAttribute('aria-hidden','false');renderYou()}
   if(v==='admin'){$('adm').setAttribute('aria-hidden','false');renderAdmin()}
+  if(v==='fx'){$('fxd').setAttribute('aria-hidden','false');renderFx()}
   if(v==='markets'){$('pods').setAttribute('aria-hidden','false');$('pods').inert=false;showPgHome()}
   document.querySelectorAll('.tab[data-v]').forEach(t=>t.setAttribute('aria-current',t.dataset.v===v?'page':'false'));
   view=v;
@@ -207,7 +208,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-go]');if(
   const a=e.target.closest('a[href^="#"]');if(a&&!a.closest('#pageFrame')){e.preventDefault();const h=a.getAttribute('href').slice(1);go(h.startsWith('tool-')?'tool:'+h.slice(5):h)}});
 document.querySelectorAll('.tab[data-v]').forEach(t=>t.onclick=()=>go(t.dataset.v));
 $('scrim').onclick=()=>{if(view==='page'||location.pathname!=='/'){closeAll();document.querySelectorAll('.tab[data-v]').forEach(t=>t.setAttribute('aria-current','false'));view='page';setHash('');}else go('home')};
-$('closeN').onclick=$('closeL').onclick=$('closeD').onclick=$('closeA').onclick=()=>$('scrim').onclick();
+$('closeN').onclick=$('closeL').onclick=$('closeD').onclick=$('closeA').onclick=$('closeF').onclick=()=>$('scrim').onclick();
 $('dkAcct').onclick=()=>go('you');
 $('dkPin').onclick=()=>{const on=de.classList.toggle('navx');$('dkPin').setAttribute('aria-expanded',String(on));$('dkPinT').textContent=on?'Close menu':'Keep menu open'};
 function closeOverlays(){['reader','player'].forEach(id=>{$(id).classList.remove('on');$(id).setAttribute('aria-hidden','true')});stopVoice();stopReplay()}
@@ -326,6 +327,44 @@ const scrollCar=(id,d)=>$(id).scrollBy({left:d*($(id).firstElementChild?.offsetW
 $('ncarL').onclick=()=>scrollCar('ncar',-1);$('ncarR').onclick=()=>scrollCar('ncar',1);$('carL').onclick=()=>scrollCar('car',-1);$('carR').onclick=()=>scrollCar('car',1);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList?.contains('cov'))go(e.target.dataset.go)});
 $('deskBtn').onclick=()=>go('admin');
+
+/* ---------- Exchange rates drawer ---------- */
+const CUR_NAMES={USD:'US dollar',ZAR:'South African rand',NGN:'Nigerian naira',KES:'Kenyan shilling',GHS:'Ghanaian cedi',EGP:'Egyptian pound',MAD:'Moroccan dirham',XOF:'West African CFA franc',XAF:'Central African CFA franc',BWP:'Botswana pula',NAD:'Namibian dollar',LSL:'Lesotho loti',SZL:'Eswatini lilangeni',ZMW:'Zambian kwacha',MUR:'Mauritian rupee',ZWG:'Zimbabwe Gold',RWF:'Rwandan franc',UGX:'Ugandan shilling',TZS:'Tanzanian shilling',ETB:'Ethiopian birr',DZD:'Algerian dinar',TND:'Tunisian dinar',LYD:'Libyan dinar',MRU:'Mauritanian ouguiya',GNF:'Guinean franc',SLE:'Sierra Leonean leone',LRD:'Liberian dollar',GMD:'Gambian dalasi',CVE:'Cape Verdean escudo',STN:'São Tomé dobra',BIF:'Burundian franc',SSP:'South Sudanese pound',CDF:'Congolese franc',SOS:'Somali shilling',ERN:'Eritrean nakfa',DJF:'Djiboutian franc',SDG:'Sudanese pound',MWK:'Malawian kwacha',MZN:'Mozambican metical',AOA:'Angolan kwanza',MGA:'Malagasy ariary',SCR:'Seychellois rupee',KMF:'Comorian franc'};
+let fxCur='ZAR',fxRev=false,fxSort='az';
+const fxCountries=code=>A.COUNTRIES.filter(c=>c.currency===code);
+const fxFlag=code=>{const cs=fxCountries(code);return cs.length?cs.slice(0,cs.length>3?2:3).map(c=>c.flag).join('')+(cs.length>3?'<small>+'+(cs.length-2)+'</small>':''):'🌍'};
+const fxNum=v=>v>=1000?F.fmtNumber(v,0):v>=10?F.fmtNumber(v,2):F.fmtNumber(v,v>=1?3:4);
+const fxPct=v=>'<em class="'+tone(v)+'">'+(v>0?'▲':v<0?'▼':'•')+' '+F.fmtNumber(Math.abs(v),2)+'%</em>';
+function fxConvert(){
+  const q=D.fxT[fxCur];if(!q)return;
+  const amt=parseFloat(String($('fxAmt').value).replace(/[^0-9.]/g,''))||0;
+  const out=fxRev?amt/q.perUsd:amt*q.perUsd;
+  $('fxOut').textContent=fxNum(out);
+  $('fxFromC').innerHTML=fxRev?(fxFlag(fxCur).replace(/<small>.*<\/small>/,'')+' '+fxCur):'🇺🇸 USD';
+  $('fxRate').innerHTML=fxRev?'1 '+fxCur+' = $'+fxNum(1/q.perUsd):'1 USD = '+fxNum(q.perUsd)+' '+fxCur+' · 1 '+fxCur+' = $'+fxNum(1/q.perUsd);
+  $('fxCur').querySelectorAll('option').forEach(o=>o.textContent=(fxRev?'US dollar (USD)':(CUR_NAMES[o.value]||o.value)+' ('+o.value+')'));
+  $('fxCur').disabled=false;
+}
+function renderFx(){
+  const list=D.fx.filter(q=>q.code!=='USD');if(!list.length)return;
+  if(!$('fxCur').options.length){$('fxCur').innerHTML=list.map(q=>'<option value="'+q.code+'">'+esc((CUR_NAMES[q.code]||q.code)+' ('+q.code+')')+'</option>').join('');$('fxCur').value=fxCur}
+  fxConvert();
+  const live=list.filter(q=>q.ytdChange!==0);
+  const best=[...live].sort((a,b)=>b.ytdChange-a.ytdChange)[0],worst=[...live].sort((a,b)=>a.ytdChange-b.ytdChange)[0];
+  const up=live.filter(q=>q.change24h>0).length,dn=live.filter(q=>q.change24h<0).length;
+  $('fxHi').innerHTML=(best?'<div class="fxc up"><span>Strongest this year</span><b>'+fxFlag(best.code)+' '+best.code+'</b>'+fxPct(best.ytdChange)+'</div>':'')+(worst?'<div class="fxc dn"><span>Weakest this year</span><b>'+fxFlag(worst.code)+' '+worst.code+'</b>'+fxPct(worst.ytdChange)+'</div>':'')+'<div class="fxc"><span>Today vs the dollar</span><b>'+up+' up · '+dn+' down</b><em>'+(list.length)+' currencies</em></div>';
+  const q=$('fxQ').value.trim().toLowerCase();
+  let rows=list.filter(x=>!q||(x.code+' '+(CUR_NAMES[x.code]||'')+' '+fxCountries(x.code).map(c=>c.name).join(' ')).toLowerCase().includes(q));
+  rows.sort(fxSort==='up'?(a,b)=>b.ytdChange-a.ytdChange:fxSort==='dn'?(a,b)=>a.ytdChange-b.ytdChange:(a,b)=>(CUR_NAMES[a.code]||a.code).localeCompare(CUR_NAMES[b.code]||b.code));
+  $('fxList').innerHTML=rows.map(x=>{const cs=fxCountries(x.code);return '<button class="fxr'+(x.code===fxCur?' on':'')+'" data-fx="'+x.code+'"><span class="fxf">'+fxFlag(x.code)+'</span><span class="fxn"><b>'+x.code+'</b><span><i>'+esc(CUR_NAMES[x.code]||'')+'</i><u> · '+esc(cs.map(c=>c.name).slice(0,4).join(', ')+(cs.length>4?' +'+(cs.length-4)+' more':''))+'</u></span></span><span class="fxv"><b>'+fxNum(x.perUsd)+'</b><span>1 '+x.code+' = $'+fxNum(1/x.perUsd)+'</span></span><span class="fxch">'+fxPct(x.change24h)+'<span class="ytd">'+(x.ytdChange?fxPct(x.ytdChange):'<em>pegged</em>')+'</span></span></button>'}).join('')||'<p class="empty">No currency matches “'+esc(q)+'”.</p>';
+  $('fxS').textContent='US dollar against '+list.length+' African currencies · '+new Date().toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+}
+$('fxAmt').oninput=fxConvert;
+$('fxCur').onchange=()=>{fxCur=$('fxCur').value;renderFx()};
+$('fxSwap').onclick=()=>{fxRev=!fxRev;$('fxSwap').classList.toggle('rev',fxRev);fxConvert()};
+$('fxQ').oninput=renderFx;
+$('fxSort').onclick=e=>{const b=e.target.closest('button');if(!b)return;fxSort=b.dataset.s;$('fxSort').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderFx()};
+$('fxList').onclick=e=>{const b=e.target.closest('[data-fx]');if(!b)return;fxCur=b.dataset.fx;$('fxCur').value=fxCur;renderFx();$('fxd').querySelector('.dbody').scrollTo({top:0,behavior:'smooth'})};
 
 /* ---------- Back end sign-in drawer ---------- */
 let admState=null;
@@ -503,7 +542,7 @@ async function boot(){
   await loadData();
   renderHome();renderNews();renderLib();renderAcct();renderPgGrid();
   window.addEventListener('hashchange',()=>{if($('intro').classList.contains('gone'))route()});
-  setInterval(async()=>{if(live)return;await loadData();renderTick();renderTickers();if(view==='markets'&&!curEx)renderPgGrid()},60000);
+  setInterval(async()=>{if(live)return;await loadData();renderTick();renderTickers();if(view==='fx')renderFx();if(view==='markets'&&!curEx)renderPgGrid()},60000);
 }
 boot();
 
