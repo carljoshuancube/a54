@@ -159,13 +159,14 @@ $('miniX').onclick=()=>setLive(false);
 $('miniOpen').onclick=()=>go('markets');
 
 /* ---------- navigation ---------- */
-const VIEWS={home:'',news:'newsopen',markets:'podsopen',library:'libopen',you:'open'};
-function closeAll(){Object.values(VIEWS).forEach(c=>c&&de.classList.remove(c));['news','lib','drawer'].forEach(id=>{$(id).setAttribute('aria-hidden','true')});$('pods').setAttribute('aria-hidden','true');$('pods').inert=true}
+const VIEWS={home:'',news:'newsopen',markets:'podsopen',library:'libopen',you:'open',admin:'adminopen'};
+function closeAll(){Object.values(VIEWS).forEach(c=>c&&de.classList.remove(c));['news','lib','drawer','adm'].forEach(id=>{$(id).setAttribute('aria-hidden','true')});$('pods').setAttribute('aria-hidden','true');$('pods').inert=true}
 function setView(v){
   closeAll();if(VIEWS[v])de.classList.add(VIEWS[v]);
   if(v==='news')$('news').setAttribute('aria-hidden','false');
   if(v==='library')$('lib').setAttribute('aria-hidden','false');
   if(v==='you'){$('drawer').setAttribute('aria-hidden','false');renderYou()}
+  if(v==='admin'){$('adm').setAttribute('aria-hidden','false');renderAdmin()}
   if(v==='markets'){$('pods').setAttribute('aria-hidden','false');$('pods').inert=false;showPgHome()}
   document.querySelectorAll('.tab[data-v]').forEach(t=>t.setAttribute('aria-current',t.dataset.v===v?'page':'false'));
   view=v;
@@ -186,7 +187,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-go]');if(
   const a=e.target.closest('a[href^="#"]');if(a&&!a.closest('#pageFrame')){e.preventDefault();const h=a.getAttribute('href').slice(1);go(h.startsWith('tool-')?'tool:'+h.slice(5):h)}});
 document.querySelectorAll('.tab[data-v]').forEach(t=>t.onclick=()=>go(t.dataset.v));
 $('scrim').onclick=()=>{if(view==='page'||location.pathname!=='/'){closeAll();document.querySelectorAll('.tab[data-v]').forEach(t=>t.setAttribute('aria-current','false'));view='page';setHash('');}else go('home')};
-$('closeN').onclick=$('closeL').onclick=$('closeD').onclick=()=>$('scrim').onclick();
+$('closeN').onclick=$('closeL').onclick=$('closeD').onclick=$('closeA').onclick=()=>$('scrim').onclick();
 $('dkAcct').onclick=()=>go('you');
 $('dkPin').onclick=()=>{const on=de.classList.toggle('navx');$('dkPin').setAttribute('aria-expanded',String(on));$('dkPinT').textContent=on?'Close menu':'Keep menu open'};
 function closeOverlays(){['reader','player'].forEach(id=>{$(id).classList.remove('on');$(id).setAttribute('aria-hidden','true')});stopVoice();stopReplay()}
@@ -304,7 +305,35 @@ function renderNews(){
 const scrollCar=(id,d)=>$(id).scrollBy({left:d*($(id).firstElementChild?.offsetWidth+14||300),behavior:'smooth'});
 $('ncarL').onclick=()=>scrollCar('ncar',-1);$('ncarR').onclick=()=>scrollCar('ncar',1);$('carL').onclick=()=>scrollCar('car',-1);$('carR').onclick=()=>scrollCar('car',1);
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList?.contains('cov'))go(e.target.dataset.go)});
-$('deskBtn').onclick=()=>openTool('desk');
+$('deskBtn').onclick=()=>go('admin');
+
+/* ---------- Back end sign-in drawer ---------- */
+let admState=null;
+const nextPath=()=>{try{const n=new URLSearchParams(location.search).get('next');return n&&n.startsWith('/admin')?n:null}catch(e){return null}};
+async function admSession(){try{const r=await fetch('/api/admin/session',{cache:'no-store',credentials:'same-origin'});admState=await r.json()}catch(e){admState={signedIn:false}}
+  const sm=admState.summary;const b=$('admBadge');const n=sm?sm.drafts+sm.scheduled:0;b.hidden=!(admState.signedIn&&n);b.textContent=String(Math.min(9,n));return admState}
+function paintAdmin(){
+  const st=admState||{signedIn:false};
+  $('admOut').hidden=!!st.signedIn;$('admIn').hidden=!st.signedIn;
+  $('admS').textContent=st.signedIn?'Newsroom and analytics':'Newsroom and analytics for the a54 team';
+  if(!st.signedIn){setTimeout(()=>{try{$('admU').focus()}catch(e){}},350);return}
+  const nm=st.user||'Editor';$('admName').textContent=nm.charAt(0).toUpperCase()+nm.slice(1);$('admAv').textContent=nm.slice(0,2).toUpperCase();
+  const sm=st.summary;
+  $('admStats').innerHTML=sm?[['Drafts',sm.drafts],['Scheduled',sm.scheduled],['Live stories',sm.live],['Views (7 days)',sm.views7d]].map(x=>'<div class="st"><b>'+Number(x[1]).toLocaleString()+'</b><span>'+x[0]+'</span></div>').join(''):'';
+}
+async function renderAdmin(){paintAdmin();await admSession();paintAdmin()}
+$('admForm').onsubmit=async e=>{e.preventDefault();const btn=$('admGo');btn.disabled=true;btn.textContent='Signing in…';$('admErr').hidden=true;
+  try{const r=await fetch('/api/admin/login',{method:'POST',headers:{'content-type':'application/json'},credentials:'same-origin',body:JSON.stringify({user:$('admU').value.trim(),pass:$('admP').value})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){$('admErr').textContent=j.error||'Could not sign in';$('admErr').hidden=false;return}
+    $('admP').value='';toast('Signed in','Welcome to the a54 back end');
+    const nx=nextPath();if(nx){closeAll();try{history.replaceState(history.state,'','/')}catch(e){}A.navigate(nx);return}
+    await admSession();paintAdmin();
+  }catch(err){$('admErr').textContent='Network problem. Try again.';$('admErr').hidden=false}
+  finally{btn.disabled=false;btn.textContent='Sign in'}};
+$('admLogout').onclick=async()=>{try{await fetch('/api/admin/logout',{method:'POST',credentials:'same-origin'})}catch(e){}admState={signedIn:false};$('admBadge').hidden=true;paintAdmin();toast('Signed out');if(location.pathname.startsWith('/admin')){closeAll();A.navigate('/')}};
+$('adm').addEventListener('click',e=>{const a=e.target.closest('[data-nav]');if(!a)return;e.preventDefault();closeAll();document.querySelectorAll('.tab[data-v]').forEach(t=>t.setAttribute('aria-current','false'));view='page';setHash('');A.navigate(a.dataset.nav)});
+admSession();
 
 /* ---------- reader ---------- */
 let curArt=null;

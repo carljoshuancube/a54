@@ -131,7 +131,7 @@ If you deploy without a database on serverless hosting, articles are kept in mem
 
 ## Newsroom back end
 
-`/admin/editorial` (Basic Auth: `ADMIN_USER` / `ADMIN_PASSWORD`)
+`/admin/editorial` — sign in from the **Back end** drawer in the dock (or You → Back end sign-in on phones) with `ADMIN_USER` / `ADMIN_PASSWORD`. Sessions last 14 days (signed cookie); HTTP Basic Auth still works for scripts.
 
 - **Write with Gemini** — describe a story; Gemini drafts it (optionally checking facts with Google Search and/or using a54 market data). Needs `GEMINI_API_KEY`.
 - **Market data engine** — data-led drafts with tables (Claude narrative when `ANTHROPIC_API_KEY` is set).

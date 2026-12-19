@@ -17,7 +17,7 @@ export async function POST(request: Request) {
       body,
       request,
       onBeforeGenerateToken: async () => {
-        if (!isAdminRequest(request.headers)) throw new Error("Not signed in to the editorial desk");
+        if (!(await isAdminRequest(request.headers))) throw new Error("Not signed in to the editorial desk");
         return { allowedContentTypes: TYPES, maximumSizeInBytes: 60 * 1024 * 1024, addRandomSuffix: true };
       },
       onUploadCompleted: async () => {},

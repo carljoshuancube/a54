@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const status = sp.get("status");
   // Visitors only ever see live stories; drafts and scheduled stories need an editor sign-in.
-  const editor = sp.get("status") !== "PUBLISHED" && isAdminRequest(req.headers);
+  const editor = sp.get("status") !== "PUBLISHED" && (await isAdminRequest(req.headers));
   const articles = await listArticles({
     status: editor ? (status === "DRAFT" || status === "PUBLISHED" ? status : undefined) : "PUBLISHED",
     liveOnly: !editor,

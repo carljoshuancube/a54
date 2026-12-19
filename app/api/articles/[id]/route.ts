@@ -16,7 +16,7 @@ const revalidateNews = (slug?: string) => {
 
 export async function GET(req: NextRequest, { params }: Ctx) {
   const a = await getArticle((await params).id);
-  if (!a || (!isLive(a) && !isAdminRequest(req.headers))) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!a || (!isLive(a) && !(await isAdminRequest(req.headers)))) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({ article: a });
 }
 
