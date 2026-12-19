@@ -1,0 +1,44 @@
+import { revalidatePath } from "next/cache";
+import { NextResponse, type NextRequest } from "next/server";
+import { deleteArticle, getArticle, updateArticle, type ArticlePatch } from "@/lib/repo";
+import { ARTICLE_CATEGORIES, type ArticleCategory } from "@/lib/types";
+
+export const dynamic = "force-dynamic";
+
+type Ctx = { params: Promise<{ id: string }> };
+
+const revalidateNews = (slug?: string) => {
+  revalidatePath("/");
+  revalidatePath("/news");
+  if (slug) revalidatePath(`/news/${slug}`);
+};
+
+export async function GET(_req: NextRequest, { params }: Ctx) {
+  const a = await getArticle((await params).id);
+  return a ? NextResponse.json({ article: a }) : NextResponse.json({ error: "Not found" }, { status: 404 });
+}
+
+export async function PATCH(req: NextRequest, { params }: Ctx) {
+  const { id } = await params;
+  const b = (await req.json().catch(() => null)) as ArticlePatch | null;
+  if (!b) return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  if (b.status && b.status !== "DRAFT" && b.status !== "PUBLISHED") return NextResponse.json({ error: "status must be DRAFT or PUBLISHED" }, { status: 422 });
+  if (b.category && !ARTICLE_CATEGORIES.includes(b.category as ArticleCategory)) return NextResponse.json({ error: "Unknown category" }, { status: 422 });
+  if (b.headline !== undefined && !b.headline.trim()) return NextResponse.json({ error: "Headline cannot be empty" }, { status: 422 });
+
+  const allowed: ArticlePatch = {};
+  (["headline", "dek", "body", "category", "countryTags", "sectorTags", "tickers", "takeaways", "status"] as const).forEach((k) => {
+    if (b[k] !== undefined) (allowed as Record<string, unknown>)[k] = b[k];
+  });
+  const updated = await updateArticle(id, allowed);
+  if (!updated) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  revalidateNews(updated.slug);
+  return NextResponse.json({ article: updated });
+}
+
+export async function DELETE(_req: NextRequest, { params }: Ctx) {
+  const ok = await deleteArticle((await params).id);
+  if (!ok) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  revalidateNews();
+  return NextResponse.json({ ok: true });
+}
