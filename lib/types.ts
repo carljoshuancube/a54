@@ -220,6 +220,7 @@ export interface Article {
   author: string;
   coverImage: string | null;
   audioUrl: string | null;
+  videoUrl: string | null;
   featured: boolean;
   /** A future date with status PUBLISHED means the story is scheduled. */
   publishedAt: string | null;

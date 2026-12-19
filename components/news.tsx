@@ -2,6 +2,7 @@ import { Bot, Clock } from "lucide-react";
 import Link from "next/link";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { videoMarkdownComponents } from "./VideoEmbed";
 import { COUNTRY_BY_SLUG } from "@/lib/data/countries";
 import { fmtDate } from "@/lib/format";
 import type { Article } from "@/lib/types";
@@ -70,7 +71,7 @@ export function ArticleBody({ article }: { article: Article }) {
         </aside>
       )}
       <div className="prose-a54">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{article.body}</ReactMarkdown>
+        <ReactMarkdown remarkPlugins={[remarkGfm]} components={videoMarkdownComponents}>{article.body}</ReactMarkdown>
       </div>
       {article.tables.map((t, i) => (
         <figure key={i} className="mt-8 overflow-x-auto rounded-2xl border border-line/50">

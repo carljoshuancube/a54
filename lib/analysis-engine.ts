@@ -256,6 +256,7 @@ function toArticle(s: MarketSnapshot, d: Draft, source: Article["source"]): Arti
     author: source === "AI" ? "a54 AI Desk" : "a54 Markets Engine",
     coverImage: null,
     audioUrl: null,
+    videoUrl: null,
     featured: false,
     publishedAt: null,
     createdAt: now,

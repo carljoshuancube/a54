@@ -6,6 +6,7 @@ import { LiveTickerSidebar } from "@/components/LiveTickerSidebar";
 import { ArticleBody, ArticleCard, ArticleMeta } from "@/components/news";
 import { SaveStoryImage } from "@/components/SaveStoryImage";
 import { StoryTracker } from "@/components/StoryTracker";
+import { VideoEmbed } from "@/components/VideoEmbed";
 import { Tag } from "@/components/ui";
 import { COUNTRY_BY_SLUG } from "@/lib/data/countries";
 import { getStocks } from "@/lib/market-data";
@@ -48,6 +49,7 @@ export default async function ArticlePage({ params }: { params: Promise<{ slug: 
           // eslint-disable-next-line @next/next/no-img-element
           <img src={article.coverImage} alt="" className="mt-6 aspect-[16/9] w-full rounded-3xl object-cover" />
         )}
+        {article.videoUrl && <VideoEmbed url={article.videoUrl} title={article.headline} />}
         {article.audioUrl && <audio controls preload="none" src={article.audioUrl} className="mt-5 w-full" />}
         <hr className="my-8 border-line/50" />
         <ArticleBody article={article} />

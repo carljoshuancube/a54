@@ -1,7 +1,7 @@
 "use client";
 
 import { upload } from "@vercel/blob/client";
-import { BarChart3, Bot, CalendarClock, Eye, FilePlus2, ImagePlus, Loader2, Music2, PenLine, Save, Send, Share2, Sparkles, Star, Trash2, Undo2, Volume2, X } from "lucide-react";
+import { BarChart3, Bot, CalendarClock, Clapperboard, Eye, FilePlus2, ImagePlus, Loader2, Music2, PenLine, Save, Send, Share2, Sparkles, Star, Trash2, Undo2, Volume2, X } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState, type ChangeEvent } from "react";
 import ReactMarkdown from "react-markdown";
@@ -10,6 +10,8 @@ import { fmtDate } from "@/lib/format";
 import { ARTICLE_CATEGORIES, isLive, type Article, type ArticleCategory, type Commodity, type Country, type SnapshotKind, type StoryEventType } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Tag } from "./ui";
+import { VideoEmbed, videoMarkdownComponents } from "./VideoEmbed";
+import { isVideoLink } from "@/lib/video";
 
 const KINDS: { id: SnapshotKind; label: string; hint: string }[] = [
   { id: "MARKET_WRAP", label: "Market wrap", hint: "Index movers, breadth, USD returns" },
@@ -33,6 +35,7 @@ interface EditState {
   takeaways: string;
   coverImage: string;
   audioUrl: string;
+  videoUrl: string;
   featured: boolean;
 }
 
@@ -47,6 +50,7 @@ const toEdit = (a: Article): EditState => ({
   takeaways: a.takeaways.join("\n"),
   coverImage: a.coverImage ?? "",
   audioUrl: a.audioUrl ?? "",
+  videoUrl: a.videoUrl ?? "",
   featured: a.featured,
 });
 
@@ -109,6 +113,8 @@ export function EditorialDesk({
   const coverInput = useRef<HTMLInputElement>(null);
   const audioInput = useRef<HTMLInputElement>(null);
   const inlineInput = useRef<HTMLInputElement>(null);
+  const videoInput = useRef<HTMLInputElement>(null);
+  const [inlineVideo, setInlineVideo] = useState<string | null>(null);
 
   const selected = articles.find((a) => a.id === selectedId) ?? null;
   const dirty = useMemo(() => (selected && edit ? JSON.stringify(toEdit(selected)) !== JSON.stringify(edit) : false), [selected, edit]);
@@ -202,6 +208,7 @@ export function EditorialDesk({
     takeaways: e.takeaways.split("\n").map((t) => t.trim()).filter(Boolean),
     coverImage: e.coverImage.trim() || null,
     audioUrl: e.audioUrl.trim() || null,
+    videoUrl: e.videoUrl.trim() || null,
     featured: e.featured,
   });
 
@@ -256,7 +263,7 @@ export function EditorialDesk({
     }
   };
 
-  const onPick = (label: "cover" | "audio" | "inline") => async (ev: ChangeEvent<HTMLInputElement>) => {
+  const onPick = (label: "cover" | "audio" | "inline" | "video") => async (ev: ChangeEvent<HTMLInputElement>) => {
     const file = ev.target.files?.[0];
     ev.target.value = "";
     if (!file || !edit) return;
@@ -264,6 +271,7 @@ export function EditorialDesk({
       const url = await uploadFile(file, label);
       if (label === "cover") setEdit((e) => e && { ...e, coverImage: url });
       else if (label === "audio") setEdit((e) => e && { ...e, audioUrl: url });
+      else if (label === "video") setEdit((e) => e && { ...e, videoUrl: url });
       else {
         const ta = bodyRef.current;
         const md = `\n\n![${file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ")}](${url})\n\n`;
@@ -273,10 +281,28 @@ export function EditorialDesk({
           return { ...e, body: e.body.slice(0, at) + md + e.body.slice(at) };
         });
       }
-      flash(label === "audio" ? "Audio uploaded — press Save" : "Image uploaded — press Save");
+      flash(label === "audio" ? "Audio uploaded — press Save" : label === "video" ? "Video uploaded — press Save" : "Image uploaded — press Save");
     } catch (e) {
       setError((e as Error).message);
     }
+  };
+
+  /** Put a video link on its own line at the cursor; it shows as a player in the story. */
+  const insertVideoLink = () => {
+    const url = (inlineVideo ?? "").trim();
+    if (!isVideoLink(url)) {
+      setError("That isn't a supported video link. Use YouTube, TikTok, Vimeo, Facebook, Instagram or a video file link.");
+      return;
+    }
+    const ta = bodyRef.current;
+    setEdit((e) => {
+      if (!e) return e;
+      const at = ta ? ta.selectionStart : e.body.length;
+      return { ...e, body: `${e.body.slice(0, at)}\n\n${url}\n\n${e.body.slice(at)}` };
+    });
+    setInlineVideo(null);
+    setError(null);
+    flash("Video placed in the story — press Save");
   };
 
   const selStats = selected ? stats[selected.id] : undefined;
@@ -287,6 +313,7 @@ export function EditorialDesk({
       <input ref={coverInput} type="file" accept="image/*" hidden onChange={onPick("cover")} />
       <input ref={inlineInput} type="file" accept="image/*" hidden onChange={onPick("inline")} />
       <input ref={audioInput} type="file" accept="audio/*" hidden onChange={onPick("audio")} />
+      <input ref={videoInput} type="file" accept="video/mp4,video/webm,video/quicktime,video/x-m4v" hidden onChange={onPick("video")} />
 
       {/* Left column */}
       <div className="space-y-5">
@@ -354,7 +381,7 @@ export function EditorialDesk({
         <section className="card">
           <div className="mb-3 flex items-center justify-between">
             <p className="font-semibold">Stories</p>
-            <button onClick={createBlank} disabled={!!busy} className="pill"><FilePlus2 className="h-3.5 w-3.5" /> Write new</button>
+            <button onClick={createBlank} disabled={!!busy} className="btn-accent py-2 text-xs"><FilePlus2 className="h-4 w-4" /> New article</button>
           </div>
           <div className="mb-3 flex flex-wrap gap-1.5">
             {(["ALL", "DRAFT", "SCHEDULED", "LIVE"] as const).map((f) => (
@@ -379,6 +406,7 @@ export function EditorialDesk({
                         <Tag tone={st === "LIVE" ? "up" : "accent"}>{st === "LIVE" ? "Live" : st === "SCHEDULED" ? "Scheduled" : "Draft"}</Tag>
                         {a.featured && <Star className="h-3.5 w-3.5 fill-accent text-accent" />}
                         {a.audioUrl && <Volume2 className="h-3.5 w-3.5 text-muted" />}
+                        {a.videoUrl && <Clapperboard className="h-3.5 w-3.5 text-muted" />}
                         <span className="text-[11px] text-muted">{a.category}</span>
                       </span>
                       <span className="line-clamp-2 block text-sm font-medium">{a.headline}</span>
@@ -408,7 +436,7 @@ export function EditorialDesk({
               <span className="text-xs text-muted">{selected.readingMinutes} min · updated {fmtDate(selected.updatedAt, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
               {dirty && <span className="text-xs font-semibold text-accent">● Unsaved changes</span>}
               {notice && <span className="text-xs font-semibold text-up">✓ {notice}</span>}
-              {busy === "cover" || busy === "audio" || busy === "inline" ? <span className="inline-flex items-center gap-1 text-xs text-muted"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Uploading…</span> : null}
+              {busy === "cover" || busy === "audio" || busy === "inline" || busy === "video" ? <span className="inline-flex items-center gap-1 text-xs text-muted"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Uploading…</span> : null}
               <div className="ml-auto flex flex-wrap gap-2">
                 <button onClick={() => setPreview((p) => !p)} className="btn-ghost py-2 text-xs">{preview ? <PenLine className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}{preview ? "Edit" : "Preview"}</button>
                 <button onClick={() => save()} disabled={!!busy || !dirty} className="btn-ghost py-2 text-xs">{busy === "save" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Save</button>
@@ -456,13 +484,14 @@ export function EditorialDesk({
                 <h2 className="h-display mt-2 text-3xl leading-tight">{edit.headline}</h2>
                 <p className="mt-2 text-muted">{edit.dek}</p>
                 <p className="mt-2 text-xs text-muted">By {edit.author}</p>
+                {edit.videoUrl && <VideoEmbed url={edit.videoUrl} title={edit.headline} />}
                 {edit.audioUrl && <audio controls src={edit.audioUrl} className="mt-4 w-full" />}
                 {edit.takeaways.trim() && (
                   <ul className="my-6 space-y-1 rounded-2xl border border-accent/30 bg-accent/[0.06] p-4 text-sm">
                     {edit.takeaways.split("\n").filter(Boolean).map((t, i) => <li key={i}>▸ {t}</li>)}
                   </ul>
                 )}
-                <div className="prose-a54"><ReactMarkdown remarkPlugins={[remarkGfm]}>{edit.body}</ReactMarkdown></div>
+                <div className="prose-a54"><ReactMarkdown remarkPlugins={[remarkGfm]} components={videoMarkdownComponents}>{edit.body}</ReactMarkdown></div>
                 {selected.tables.length > 0 && <p className="mt-6 text-xs text-muted">+ {selected.tables.length} data table(s) rendered below the article on the live site.</p>}
               </article>
             ) : (
@@ -515,6 +544,22 @@ export function EditorialDesk({
                   </div>
                 </div>
 
+                {/* Video */}
+                <div>
+                  <span className="label">Main video (YouTube, TikTok, Vimeo, Facebook, Instagram or upload)</span>
+                  <div className="flex flex-wrap gap-2">
+                    <input className="input flex-1" placeholder="Paste a video link, e.g. https://youtu.be/…" value={edit.videoUrl} onChange={(e) => setEdit({ ...edit, videoUrl: e.target.value })} />
+                    <button onClick={() => videoInput.current?.click()} disabled={!!busy} className="btn-ghost py-2 text-sm"><Clapperboard className="h-4 w-4" /> Upload video</button>
+                    {edit.videoUrl && <button onClick={() => setEdit({ ...edit, videoUrl: "" })} className="btn-ghost py-2 text-xs" aria-label="Remove video"><X className="h-3.5 w-3.5" /></button>}
+                  </div>
+                  {edit.videoUrl.trim() &&
+                    (isVideoLink(edit.videoUrl.trim()) ? (
+                      <div className="mt-3 max-w-xl"><VideoEmbed url={edit.videoUrl.trim()} title={edit.headline} /></div>
+                    ) : (
+                      <p className="mt-2 text-xs text-down">That link isn&apos;t a supported video yet. Use a YouTube, TikTok, Vimeo, Facebook or Instagram video link, or upload a file.</p>
+                    ))}
+                </div>
+
                 {/* Audio */}
                 <div>
                   <span className="label">Audio version (optional, replaces the robot voice-over)</span>
@@ -534,8 +579,18 @@ export function EditorialDesk({
                 <label>
                   <span className="label flex items-center justify-between">
                     <span>Body (markdown)</span>
-                    <button type="button" onClick={(e) => { e.preventDefault(); inlineInput.current?.click(); }} disabled={!!busy} className="pill normal-case tracking-normal"><ImagePlus className="h-3.5 w-3.5" /> Insert image</button>
+                    <span className="flex gap-1.5">
+                      <button type="button" onClick={(e) => { e.preventDefault(); inlineInput.current?.click(); }} disabled={!!busy} className="pill normal-case tracking-normal"><ImagePlus className="h-3.5 w-3.5" /> Insert image</button>
+                      <button type="button" onClick={(e) => { e.preventDefault(); setInlineVideo((v) => (v === null ? "" : null)); }} className={cn("pill normal-case tracking-normal", inlineVideo !== null && "pill-active")}><Clapperboard className="h-3.5 w-3.5" /> Insert video</button>
+                    </span>
                   </span>
+                  {inlineVideo !== null && (
+                    <span className="mb-2 flex flex-wrap items-center gap-2 rounded-2xl border border-accent/40 bg-accent/[0.06] p-2.5">
+                      <input autoFocus className="input h-9 flex-1 py-0 text-sm" placeholder="Paste a video link to place at the cursor" value={inlineVideo} onChange={(e) => setInlineVideo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), insertVideoLink())} />
+                      <button type="button" onClick={(e) => { e.preventDefault(); insertVideoLink(); }} className="btn-accent py-1.5 text-xs">Insert</button>
+                      {inlineVideo.trim() && !isVideoLink(inlineVideo.trim()) && <span className="w-full text-xs text-down">Not a supported video link yet.</span>}
+                    </span>
+                  )}
                   <textarea ref={bodyRef} className="input min-h-[340px] font-mono text-[13px] leading-6" value={edit.body} onChange={(e) => setEdit({ ...edit, body: e.target.value })} />
                 </label>
                 <label><span className="label">Key takeaways (one per line)</span><textarea className="input min-h-[110px]" value={edit.takeaways} onChange={(e) => setEdit({ ...edit, takeaways: e.target.value })} /></label>

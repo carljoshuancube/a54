@@ -164,6 +164,7 @@ const mapArticle = (a: DbArticle): Article => ({
   author: a.author,
   coverImage: a.coverImage,
   audioUrl: a.audioUrl,
+  videoUrl: a.videoUrl,
   featured: a.featured,
   publishedAt: a.publishedAt?.toISOString() ?? null,
   createdAt: a.createdAt.toISOString(),
@@ -191,7 +192,7 @@ async function ensureSeedArticles() {
   if ((await prisma.article.count()) > 0) return;
   for (const a of await buildSeedArticles()) {
     await prisma.article.create({
-      data: { slug: a.slug, headline: a.headline, dek: a.dek, category: a.category, countryTags: a.countryTags, sectorTags: a.sectorTags, tickers: a.tickers, body: a.body, tables: a.tables as unknown as Prisma.InputJsonValue, takeaways: a.takeaways, readingMinutes: a.readingMinutes, status: "PUBLISHED", source: a.source, author: a.author, coverImage: a.coverImage, audioUrl: a.audioUrl, featured: a.featured, publishedAt: new Date(a.publishedAt!) },
+      data: { slug: a.slug, headline: a.headline, dek: a.dek, category: a.category, countryTags: a.countryTags, sectorTags: a.sectorTags, tickers: a.tickers, body: a.body, tables: a.tables as unknown as Prisma.InputJsonValue, takeaways: a.takeaways, readingMinutes: a.readingMinutes, status: "PUBLISHED", source: a.source, author: a.author, coverImage: a.coverImage, audioUrl: a.audioUrl, videoUrl: a.videoUrl, featured: a.featured, publishedAt: new Date(a.publishedAt!) },
     });
   }
 }
@@ -231,7 +232,7 @@ export const getArticle = (idOrSlug: string) =>
 export async function saveNewArticle(a: Article): Promise<Article> {
   return tryDb(async () => {
     const row = await prisma!.article.create({
-      data: { slug: a.slug, headline: a.headline, dek: a.dek, category: a.category, countryTags: a.countryTags, sectorTags: a.sectorTags, tickers: a.tickers, body: a.body, tables: a.tables as unknown as Prisma.InputJsonValue, takeaways: a.takeaways, readingMinutes: a.readingMinutes, status: a.status, source: a.source, author: a.author, coverImage: a.coverImage, audioUrl: a.audioUrl, featured: a.featured, publishedAt: a.publishedAt ? new Date(a.publishedAt) : null },
+      data: { slug: a.slug, headline: a.headline, dek: a.dek, category: a.category, countryTags: a.countryTags, sectorTags: a.sectorTags, tickers: a.tickers, body: a.body, tables: a.tables as unknown as Prisma.InputJsonValue, takeaways: a.takeaways, readingMinutes: a.readingMinutes, status: a.status, source: a.source, author: a.author, coverImage: a.coverImage, audioUrl: a.audioUrl, videoUrl: a.videoUrl, featured: a.featured, publishedAt: a.publishedAt ? new Date(a.publishedAt) : null },
     });
     return mapArticle(row);
   }, async () => {
@@ -242,7 +243,7 @@ export async function saveNewArticle(a: Article): Promise<Article> {
   });
 }
 
-export type ArticlePatch = Partial<Pick<Article, "headline" | "dek" | "body" | "category" | "countryTags" | "sectorTags" | "tickers" | "takeaways" | "status" | "author" | "coverImage" | "audioUrl" | "featured" | "publishedAt">>;
+export type ArticlePatch = Partial<Pick<Article, "headline" | "dek" | "body" | "category" | "countryTags" | "sectorTags" | "tickers" | "takeaways" | "status" | "author" | "coverImage" | "audioUrl" | "videoUrl" | "featured" | "publishedAt">>;
 
 export async function updateArticle(id: string, patch: ArticlePatch): Promise<Article | null> {
   const derived: Partial<Article> = { ...patch, updatedAt: new Date().toISOString() };
@@ -269,6 +270,7 @@ export async function updateArticle(id: string, patch: ArticlePatch): Promise<Ar
         author: patch.author,
         coverImage: patch.coverImage,
         audioUrl: patch.audioUrl,
+        videoUrl: patch.videoUrl,
         featured: patch.featured,
         slug: derived.slug,
         readingMinutes: derived.readingMinutes,

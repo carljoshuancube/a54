@@ -4,7 +4,7 @@ import { isAdminRequest } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-const TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "audio/mpeg", "audio/mp4", "audio/x-m4a", "audio/aac", "audio/wav", "audio/x-wav", "audio/ogg", "audio/webm"];
+const TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/avif", "audio/mpeg", "audio/mp4", "audio/x-m4a", "audio/aac", "audio/wav", "audio/x-wav", "audio/ogg", "audio/webm", "video/mp4", "video/webm", "video/quicktime", "video/x-m4v"];
 
 /**
  * Direct-to-storage uploads for the editorial desk (Vercel Blob client uploads).
@@ -18,7 +18,7 @@ export async function POST(request: Request) {
       request,
       onBeforeGenerateToken: async () => {
         if (!(await isAdminRequest(request.headers))) throw new Error("Not signed in to the editorial desk");
-        return { allowedContentTypes: TYPES, maximumSizeInBytes: 60 * 1024 * 1024, addRandomSuffix: true };
+        return { allowedContentTypes: TYPES, maximumSizeInBytes: 250 * 1024 * 1024, addRandomSuffix: true };
       },
       onUploadCompleted: async () => {},
     });

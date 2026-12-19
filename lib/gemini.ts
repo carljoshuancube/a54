@@ -97,6 +97,7 @@ Respond with JSON only, no code fences:
     author: "a54 AI Desk (Gemini)",
     coverImage: null,
     audioUrl: null,
+    videoUrl: null,
     featured: false,
     publishedAt: null,
     createdAt: now,
