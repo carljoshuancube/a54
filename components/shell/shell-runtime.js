@@ -118,23 +118,43 @@ $('dkPrev').onclick=()=>showSlide(si-1);$('dkNext').onclick=()=>showSlide(si+1);
 $('dkPips').onclick=e=>{const b=e.target.closest('button');if(b)showSlide([...$('dkPips').children].indexOf(b))};
 $('dkHero').onmouseenter=()=>{$('dkHero').classList.add('paused');clearTimeout(slideT)};
 $('dkHero').onmouseleave=()=>{$('dkHero').classList.remove('paused');showSlide(si)};
-let phi=0,phT;
+/* phone home: fading headline slideshow + stock and news tickers */
+let phi=0,phT,hlList=[];
+function hlShow(i){
+  if(!hlList.length)return;phi=(i+hlList.length)%hlList.length;
+  [...$('hlSlides').children].forEach((el,j)=>{el.classList.toggle('on',j===phi);el.setAttribute('aria-hidden',String(j!==phi));el.tabIndex=j===phi?0:-1});
+  [...$('hlDots').children].forEach((el,j)=>el.setAttribute('aria-current',String(j===phi)));
+  $('count').textContent=String(phi+1).padStart(2,'0')+' / '+String(hlList.length).padStart(2,'0');
+  clearInterval(phT);phT=setInterval(()=>hlShow(phi+1),6500);
+}
 function renderPhoneHome(){
-  const list=D.arts.slice(0,5);if(!list.length)return;
-  const show=()=>{const a=list[phi%list.length];$('count').textContent=String(phi%list.length+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0');
-    $('stage').classList.add('swap');setTimeout(()=>{$('sub').innerHTML='<small>'+esc(a.category)+'</small>'+esc(a.headline);$('sub').dataset.go='story:'+a.slug;$('stage').classList.remove('swap')},300)};
-  clearTimeout(phT);show();phT=setInterval(()=>{phi++;show()},6000);
+  hlList=D.arts.slice(0,6);
+  $('hlSlides').innerHTML=hlList.map(a=>'<article class="hls" data-go="story:'+esc(a.slug)+'" role="button" aria-label="'+esc(a.headline)+'"><div class="hlbg">'+newsArt(a,520)+'</div><div class="hltx"><span class="hlk">'+esc(a.category)+(a.featured?' · Featured':'')+'</span><h2>'+esc(a.headline)+'</h2><p>'+esc(a.dek)+'</p><span class="hlgo">Read story <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></article>').join('')||'<p class="empty">No stories yet.</p>';
+  $('hlDots').innerHTML=hlList.map((a,i)=>'<button type="button" aria-label="Headline '+(i+1)+'"></button>').join('');
+  hlShow(Math.min(phi,hlList.length-1));
+  renderTickers();
   renderTick();
 }
 function renderTick(){$('tick').innerHTML=[...D.ex].sort((a,b)=>b.marketCapUsdBn-a.marketCapUsdBn).slice(0,6).map(e=>'<span>'+e.code+' <em class="'+tone(e.change24h)+'" style="font-style:normal">'+pct(e.change24h)+'</em></span>').join('')}
-$('sub').onclick=()=>go($('sub').dataset.go);
+$('hlDots').onclick=e=>{const b=e.target.closest('button');if(b)hlShow([...$('hlDots').children].indexOf(b))};
+{let x0=null;$('hlSlides').addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});$('hlSlides').addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40){hlShow(phi+(dx<0?1:-1))}},{passive:true})}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList?.contains('hls'))go(e.target.dataset.go)});
+/* marquee tickers: content doubled so the loop is seamless; speed in px per second */
+function marquee(id,html,speed){const el=$(id);el.innerHTML='<div class="tkrrun">'+html+'</div><div class="tkrrun" aria-hidden="true">'+html+'</div>';
+  requestAnimationFrame(()=>{const w=el.firstElementChild.scrollWidth||1000;el.style.setProperty('--dur',Math.max(20,w/speed)+'s')})}
+function renderTickers(){
+  const st=[...D.stocks].sort((a,b)=>(b.marketCapUsdM||0)-(a.marketCapUsdM||0)).slice(0,40);
+  marquee('tkTopIn',st.map(s=>'<button type="button" class="tki" data-go="stock:'+esc(stockKey(s))+'"><b>'+esc(s.ticker)+'</b><span>'+F.fmtPrice(s.price)+'</span><em class="'+tone(s.change24h)+'">'+(s.change24h>0?'▲':s.change24h<0?'▼':'•')+' '+pct(s.change24h)+'</em></button>').join(''),40);
+  const ar=D.arts.slice(0,12);
+  marquee('tkBotIn',ar.map(a=>'<button type="button" class="tki tkn" data-go="story:'+esc(a.slug)+'"><em>'+esc(a.category)+'</em><span>'+esc(a.headline)+'</span></button>').join('')||'<span class="tki">a54 newsroom · stories coming soon</span>',55);
+}
 const exHue=c=>['#e0782f','#22a55e','#3b82f6','#d4a017','#a855f7','#ec4899','#14b8a6','#ef4444','#f97316','#6366f1','#84cc16','#06b6d4','#e11d48','#0ea5e9','#eab308'][Object.keys(SITES).indexOf(c)%15];
 
 /* ---------- live mode (logo button) ---------- */
 let live=false,livePaused=false,liveT,liveI=0;
 function setLive(on){
   live=on;livePaused=false;de.classList.toggle('playing',on);
-  ['logoBtn','dockLogo','fabLogo'].forEach(id=>$(id).setAttribute('aria-pressed',String(on)));
+  ['logoBtn','dockLogo','fabLogo'].forEach(id=>$(id)&&$(id).setAttribute('aria-pressed',String(on)));
   document.querySelectorAll('.lvIco,#pIcon').forEach(s=>s.innerHTML=on?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>');
   $('dkLiveT').textContent=on?'Live prices on':'Go live';$('dkPlayT').textContent=on?'Live':'Go live';
   $('mini').classList.toggle('on',on);clearInterval(liveT);
@@ -153,7 +173,7 @@ async function liveTick(){
   renderTick();
   if(de.classList.contains('podsopen')&&curEx)renderPgCar(curEx,true);
 }
-['logoBtn','dockLogo','fabLogo','dkLive','dkPlay'].forEach(id=>$(id).onclick=()=>setLive(!live));
+['logoBtn','dockLogo','fabLogo','dkLive','dkPlay'].forEach(id=>{if($(id))$(id).onclick=()=>setLive(!live)});
 $('miniPlay').onclick=()=>{livePaused=!livePaused;$('miniIcon').innerHTML=livePaused?'<path d="M8 5v14l11-7z"/>':'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';$('miniPlay').setAttribute('aria-label',livePaused?'Resume live prices':'Pause live prices')};
 $('miniX').onclick=()=>setLive(false);
 $('miniOpen').onclick=()=>go('markets');
@@ -458,7 +478,7 @@ async function boot(){
   await loadData();
   renderHome();renderNews();renderLib();renderAcct();renderPgGrid();
   window.addEventListener('hashchange',()=>{if($('intro').classList.contains('gone'))route()});
-  setInterval(async()=>{if(live)return;await loadData();renderTick();if(view==='markets'&&!curEx)renderPgGrid()},60000);
+  setInterval(async()=>{if(live)return;await loadData();renderTick();renderTickers();if(view==='markets'&&!curEx)renderPgGrid()},60000);
 }
 boot();
 

@@ -3,7 +3,8 @@ export const SHELL_MARKUP = String.raw`
 
 <!-- ============ intro ============ -->
 <div class="intro" id="intro" role="dialog" aria-modal="true" aria-label="a54 intro">
-  <div class="imap"><svg id="introMap" viewBox="-20 -6 860 760" aria-hidden="true"></svg><div class="imark"><img class="ilogo" src="/a54-logo-gold.png" alt="a54"><span>54 countries · 15 exchanges</span></div></div>
+  <div class="istack"><div class="imark"><img class="ilogo" src="/a54-logo-gold.png" alt="a54"><span>54 countries · 15 exchanges</span></div>
+    <div class="imap"><svg id="introMap" viewBox="-20 -6 860 760" aria-hidden="true"></svg></div></div>
   <div class="ibanner"><div class="it"><b>a54 Markets Terminal</b><span>Pan-African markets · News · Tools</span></div>
     <button class="enter" id="enterBtn">Enter terminal<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
   <div class="ibar"><i id="introProg"></i></div>
@@ -13,6 +14,7 @@ export const SHELL_MARKUP = String.raw`
 
 <!-- ============ stage (home) ============ -->
 <main class="stage" id="stage">
+  <div class="tkr tkr-top" id="tkTop" role="region" aria-label="Stock prices"><span class="tkl">Stocks</span><div class="tkrwrap"><div class="tkrin" id="tkTopIn"></div></div></div>
   <div class="dkhome dkonly" id="dkHome">
     <section class="dkhero" id="dkHero" aria-roledescription="carousel" aria-label="Featured on a54">
       <div class="dkslides" id="dkSlides" aria-hidden="true"></div>
@@ -31,14 +33,12 @@ export const SHELL_MARKUP = String.raw`
   </div>
   <div class="status" aria-live="polite"><span class="dot"></span><span>A54</span><span class="rule"></span><span class="count" id="count">01 / 05</span></div>
   <h1><img class="wm" src="/a54-logo-gold.png" alt="a54"></h1>
-  <button class="sub" id="sub" type="button"></button>
-  <div class="onair" id="onair">
-    <span class="rg"></span><span class="rg r2"></span><span class="rg r3"></span>
-    <span class="halo" aria-hidden="true"></span>
-    <button class="logo" id="logoBtn" aria-pressed="false" aria-label="Go live: stream market prices"><span class="disc"><img src="/a54-logo-gold.png" alt=""></span>
-      <span class="play"><svg id="pIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>
-  </div>
-  <div class="tick" id="tick" aria-label="Live index levels"></div>
+  <section class="hl" id="hl" aria-roledescription="carousel" aria-label="Headlines">
+    <div class="hlslides" id="hlSlides" aria-live="polite"></div>
+    <div class="hldots" id="hlDots" role="group" aria-label="Choose a headline"></div>
+  </section>
+  <div class="tick" id="tick" aria-label="Live index levels" hidden></div>
+  <div class="tkr tkr-bot" id="tkBot" role="region" aria-label="Latest headlines"><span class="tkl">News</span><div class="tkrwrap"><div class="tkrin" id="tkBotIn"></div></div></div>
 </main>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
