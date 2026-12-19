@@ -1,0 +1,207 @@
+// Static markup of the 2Raw-style shell. Behaviour lives in shell-runtime.js.
+export const SHELL_MARKUP = String.raw`
+
+<!-- ============ intro ============ -->
+<div class="intro" id="intro" role="dialog" aria-modal="true" aria-label="a54 intro">
+  <div class="imap"><svg id="introMap" viewBox="-20 -6 860 760" aria-hidden="true"></svg><div class="imark"><img class="ilogo" src="/a54-logo-gold.png" alt="a54"><span>54 countries · 15 exchanges</span></div></div>
+  <div class="ibanner"><div class="it"><b>a54 Markets Terminal</b><span>Pan-African markets · News · Tools</span></div>
+    <button class="enter" id="enterBtn">Enter terminal<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+  <div class="ibar"><i id="introProg"></i></div>
+</div>
+
+<!-- ============ desktop layout ============ -->
+
+<!-- ============ stage (home) ============ -->
+<main class="stage" id="stage">
+  <div class="dkhome dkonly" id="dkHome">
+    <section class="dkhero" id="dkHero" aria-roledescription="carousel" aria-label="Featured on a54">
+      <div class="dkslides" id="dkSlides" aria-hidden="true"></div>
+      <div class="dkhtx" id="dkHtx" aria-live="polite"></div>
+      <div class="dkctl">
+        <button class="dkar" id="dkPrev" type="button" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+        <div class="dkpips" id="dkPips" role="group" aria-label="Choose a slide"></div>
+        <button class="dkar" id="dkNext" type="button" aria-label="Next slide"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      </div>
+      <button class="dklivechip" id="dkPlay" type="button"><span class="dkdot"></span><span id="dkPlayT">Go live</span></button>
+    </section>
+    <section class="dkrow"><div class="dkrh"><h2>Top stories</h2><a href="#news">All news →</a></div><div class="dkgrid news" id="dkNews"></div></section>
+    <section class="dkrow"><div class="dkrh"><h2>African exchanges</h2><a href="#markets">Markets →</a></div><div class="dkgrid pods" id="dkEx"></div></section>
+    <section class="dkrow"><div class="dkrh"><h2>Biggest movers today</h2><a href="#tool-screener">Screener →</a></div><div class="dkgrid vids" id="dkMov"></div></section>
+    <footer class="dkfootnote">© 2026 a54 · Pan-African markets terminal · Sample data for testing, not investment advice</footer>
+  </div>
+  <div class="status" aria-live="polite"><span class="dot"></span><span>A54</span><span class="rule"></span><span class="count" id="count">01 / 05</span></div>
+  <h1><img class="wm" src="/a54-logo-gold.png" alt="a54"></h1>
+  <button class="sub" id="sub" type="button"></button>
+  <div class="onair" id="onair">
+    <span class="rg"></span><span class="rg r2"></span><span class="rg r3"></span>
+    <span class="halo" aria-hidden="true"></span>
+    <button class="logo" id="logoBtn" aria-pressed="false" aria-label="Go live: stream market prices"><span class="disc"><img src="/a54-logo-gold.png" alt=""></span>
+      <span class="play"><svg id="pIcon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>
+  </div>
+  <div class="tick" id="tick" aria-label="Live index levels"></div>
+</main>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="mg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:rgb(var(--accent-2))"/><stop offset="1" style="stop-color:rgb(var(--accent))"/></linearGradient>
+    <symbol id="mark" viewBox="0 0 100 100"><rect width="100" height="100" style="fill:rgb(var(--canvas))"/><circle cx="50" cy="50" r="44" fill="none" stroke="url(#mg)" stroke-width="3" opacity=".6"/>
+      <g transform="translate(50 50)">
+        <path d="M0-34c8 8 10 16 0 28c-10-12-8-20 0-28z" fill="url(#mg)"/><path transform="rotate(72)" d="M0-34c8 8 10 16 0 28c-10-12-8-20 0-28z" fill="url(#mg)"/><path transform="rotate(144)" d="M0-34c8 8 10 16 0 28c-10-12-8-20 0-28z" fill="url(#mg)"/><path transform="rotate(216)" d="M0-34c8 8 10 16 0 28c-10-12-8-20 0-28z" fill="url(#mg)"/><path transform="rotate(288)" d="M0-34c8 8 10 16 0 28c-10-12-8-20 0-28z" fill="url(#mg)"/>
+        <circle r="6" style="fill:rgb(var(--canvas))"/>
+      </g></symbol>
+  </defs>
+</svg>
+
+<!-- ============ dock ============ -->
+<div class="dslot fabslot" id="fab"><span class="halo" aria-hidden="true"></span><button class="dlogo" id="fabLogo" aria-pressed="false" aria-label="Go live: stream market prices"><span class="disc"><img src="/a54-logo-gold.png" alt=""></span><span class="dplay"><svg viewBox="0 0 24 24" class="lvIco"><path d="M8 5v14l11-7z"/></svg></span></button></div>
+<nav class="dock" aria-label="Main">
+  <div class="dkbrand dkonly"><span class="bdisc"><span class="disc"><img src="/a54-logo-gold.png" alt=""></span></span><div><b>a54</b><span>Pan-African markets terminal</span></div></div>
+  <button class="tab" data-v="home" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>Home</button>
+  <button class="tab" data-v="news"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v10a2 2 0 0 1-4 0"/><path d="M7 9h7M7 13h7M7 17h4"/></svg><span class="badge" id="newsBadge" hidden></span></span>News</button>
+  <button class="tab" data-v="markets"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span>Markets</button>
+  <div class="dslot"><span class="halo" aria-hidden="true"></span><button class="dlogo" id="dockLogo" aria-pressed="false" aria-label="Go live: stream market prices"><span class="disc"><img src="/a54-logo-gold.png" alt=""></span><span class="dplay"><svg viewBox="0 0 24 24" class="lvIco"><path d="M8 5v14l11-7z"/></svg></span></button><button class="dklive dkonly" id="dkLive" type="button"><b id="dkLiveT">Go live</b><small id="dkLiveS">Stream market prices</small></button></div>
+  <button class="tab" data-v="library"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4v16M9.5 4v16M14 5l4.5 15"/></svg></span>Library</button>
+  <button class="tab" data-v="you"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>You</button>
+  <div class="dkfoot dkonly">
+    <button class="dkacct" id="dkAcct" type="button"><span class="dkav" id="dkAv">GI</span><span><b id="dkAccT">Guest investor</b><small id="dkAccS">Portfolio · watchlist</small></span></button>
+    <div class="dkrow2"><button class="dkpal" id="dkPal" type="button" aria-label="Colours" title="Colours"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 1 0 0 20c1 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A5.4 5.4 0 0 0 22 11c0-5-4.5-9-10-9z"/></svg></button>
+    <button class="dkpin" id="dkPin" type="button" aria-expanded="false" aria-label="Keep menu open"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span id="dkPinT">Keep menu open</span></button></div>
+  </div>
+</nav>
+
+<!-- ============ theme popover ============ -->
+<div class="tpop" id="tpop" role="dialog" aria-label="Colours" hidden>
+  <h4>Colours <button class="x" id="tpX" aria-label="Close" style="margin:0;width:36px;height:36px">×</button></h4>
+  <div class="lb2">Mode</div><div class="seg two" id="tpMode"><button data-m="dark">Dark</button><button data-m="light">Light</button></div>
+  <div class="lb2">Accent</div><div class="sw" id="tpAcc"></div>
+  <div class="lb2">Dark surface</div><div class="seg" id="tpBase"><button data-b="espresso">Espresso</button><button data-b="graphite">Graphite</button><button data-b="midnight">Midnight</button></div>
+</div>
+
+<!-- ============ markets (exchange icons + stock carousel) ============ -->
+<section class="pgs" id="pods" aria-label="African exchanges" aria-hidden="true" inert>
+  <div class="pgv" id="pgHome">
+    <header class="pgh"><h2>Markets</h2><p id="pgSub0">15 African exchanges · tap one for its stocks</p></header>
+    <div class="pgrid" id="pgGrid" role="list"></div>
+  </div>
+  <div class="pgv" id="pgCarV" hidden>
+    <header class="pgh2"><button class="pgback" id="pgBack" type="button" aria-label="Back to exchanges"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Exchanges</span></button>
+      <span class="pgi sm" id="pgIco" aria-hidden="true"></span><div class="pgtt"><h2 id="pgName"></h2><p id="pgSub"></p></div></header>
+    <div class="pgcar" id="pgCar" aria-roledescription="carousel"></div>
+    <div class="pgdots" id="pgDots" aria-hidden="true"></div>
+  </div>
+</section>
+
+<!-- ============ shared drawer styles ============ -->
+<div class="scrim" id="scrim"></div>
+
+<!-- ============ News ============ -->
+<section class="drawer" id="news" role="dialog" aria-modal="true" aria-labelledby="newsT" aria-hidden="true">
+  <div class="lhead"><span class="grab"></span><h2 id="newsT">News<small>Headlines from the a54 newsroom</small></h2><button class="hpill" id="deskBtn" type="button"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg><span>Newsroom desk</span></button><button class="x" id="closeN" aria-label="Close">×</button></div>
+  <div class="dbody">
+    <div class="carw"><button class="arr l" id="ncarL" aria-label="Previous">‹</button><div class="car" id="ncar" tabindex="0" aria-label="Top stories"></div><button class="arr r" id="ncarR" aria-label="Next">›</button></div>
+    <div id="nsecs" style="display:grid;gap:22px"></div>
+    <p class="note">Stories are written by the a54 editorial engine from sample market data. Not investment advice.</p>
+  </div>
+</section>
+
+<!-- ============ Library: markets & tools ============ -->
+<section class="drawer" id="lib" role="dialog" aria-modal="true" aria-labelledby="libT" aria-hidden="true">
+  <div class="lhead"><span class="grab"></span><h2 id="libT">Library<small>Markets &amp; tools</small></h2><button class="x" id="closeL" aria-label="Close">×</button></div>
+  <div class="dbody">
+    <div class="carw"><button class="arr l" id="carL" aria-label="Previous">‹</button><div class="car" id="car" tabindex="0" aria-label="Tools"></div><button class="arr r" id="carR" aria-label="Next">›</button></div>
+    <label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="pq" type="search" placeholder="Search stocks, countries, tools" aria-label="Search the library"></label>
+    <div id="sres" class="rows" hidden></div>
+    <div class="sec">Most viewed countries <small>Investor profiles</small></div>
+    <div class="pop" id="pop"></div>
+    <div class="sec">Latest policy moves <small>Central banks &amp; governments</small></div>
+    <div class="rows" id="fresh"></div>
+    <p class="note">Sample markets data for testing. Every tool opens full screen.</p>
+  </div>
+</section>
+
+<!-- ============ You ============ -->
+<section class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="pName" aria-hidden="true">
+  <div class="dhead"><span class="grab"></span><span class="av" id="av">GI</span>
+    <div class="who"><b id="pName">Guest investor</b><span id="pSince">a54 investor · portfolio in USD</span></div>
+    <button class="x" id="closeD" aria-label="Close">×</button></div>
+  <div class="dbody">
+    <div class="lcard" aria-label="a54 portfolio card">
+      <div class="crow"><img class="lclogo" src="/a54-logo-white.png" alt="a54"><span class="tier" id="tier">Copper member</span></div>
+      <div class="crow"><div class="cpts"><span id="pv">$0</span><small id="pvd"></small></div></div>
+      <div class="crow" style="align-items:flex-end"><div class="cname" id="cName">GUEST INVESTOR</div><div class="cnum">A54 0054 1219</div></div>
+    </div>
+    <div class="stats">
+      <div class="st"><b id="stVal">$0</b><span>Portfolio value</span></div>
+      <div class="st"><b id="stDay">$0</b><span>Today's change</span></div>
+      <div class="st"><b id="stHold">0</b><span>Holdings</span></div>
+      <div class="st"><b id="stWatch">0</b><span>On watchlist</span></div>
+    </div>
+    <div class="sec">Portfolio this week <small>USD value</small></div>
+    <div class="week" id="week" aria-label="Portfolio value each day this week"></div>
+    <div class="sec">Holdings <small>Tap a row to view the stock</small></div>
+    <div class="favs" id="holds"></div>
+    <form class="edit" id="addHold"><select id="ahT" aria-label="Stock"></select><input id="ahQ" type="number" min="1" step="1" placeholder="Shares" aria-label="Number of shares" style="max-width:120px"><button>Add</button></form>
+    <div class="sec">Watchlist <small>Tap ★ to remove</small></div>
+    <div class="favs" id="watch"></div>
+    <div class="sec">Saved stories</div>
+    <div class="favs" id="saved"></div>
+    <div class="sec">Saved mortgage comparisons</div>
+    <div class="favs" id="mortg"></div>
+    <div class="sec">Appearance</div>
+    <div class="drow"><button id="youPal" type="button">🎨 Colours &amp; light/dark</button><button id="youReset" type="button">Reset sample portfolio</button></div>
+    <div class="sec">Name on your card</div>
+    <form class="edit" id="nameForm"><input id="nameIn" maxlength="24" autocomplete="name" aria-label="Name on your card"><button>Save</button></form>
+    <p class="note">Sample portfolio for testing. Holdings, watchlist and saved items stay in this browser only.</p>
+  </div>
+</section>
+
+<!-- ============ stock player ============ -->
+<div class="player" id="player" role="dialog" aria-modal="true" aria-labelledby="plT" aria-hidden="true">
+  <div class="bgart" id="plArt"></div>
+  <div class="ptop"><button id="plClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span id="plTop">Now viewing</span><span style="width:44px"></span></div>
+  <div class="pmain">
+    <span class="cat" id="plCat"></span>
+    <h3 id="plT"></h3>
+    <span class="meta" id="plMeta"></span>
+    <div class="pbig" id="plPx"></div>
+    <input class="seek" id="seek" type="range" min="0" max="29" value="29" aria-label="Scrub the last 30 days">
+    <div class="times"><span id="tNow"></span><span id="tEnd">Today</span></div>
+    <div class="ctr">
+      <button class="hbtn" id="plFav" aria-label="Add to watchlist">★</button>
+      <button class="skip" id="back1" aria-label="One day back">−1d</button>
+      <button class="pbtn" id="plPlay" aria-label="Replay the month"><svg viewBox="0 0 24 24" id="plIcon"><path d="M8 5v14l11-7z"/></svg></button>
+      <button class="skip" id="fwd1" aria-label="One day forward">+1d</button>
+      <button class="hbtn" id="plAdd" aria-label="Add to portfolio"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ mini live bar ============ -->
+<div class="mini" id="mini" role="region" aria-label="Live markets">
+  <button class="mo" id="miniOpen"><span class="mic" id="miniIc">LIVE</span><span><b id="miniT"></b><small id="miniS"></small></span></button>
+  <button class="pbtn" id="miniPlay" aria-label="Pause live prices"><svg viewBox="0 0 24 24" id="miniIcon"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  <button class="mx" id="miniX" aria-label="Stop live prices">×</button>
+</div>
+
+<!-- ============ story reader ============ -->
+<article class="reader" id="reader" role="dialog" aria-modal="true" aria-labelledby="rT" aria-hidden="true">
+  <div class="rhero"><div class="bgart" id="rArt"></div><div class="rhead"><span class="cat" id="rCat"></span><h3 id="rT"></h3><span class="meta" id="rMeta"></span></div></div>
+  <div class="rlisten" id="rListen"><button class="pbtn" id="vPlay" aria-label="Listen to this story"><svg viewBox="0 0 24 24" id="vIcon"><path d="M8 5v14l11-7z"/></svg></button>
+    <div class="vinfo"><b>Listen to this story</b><span id="vTime">a54 newsreader voice-over</span><div class="vbar"><i id="vProg"></i></div></div></div>
+  <div class="rbody" id="rBody"></div>
+</article>
+<div class="rtop"><button id="rClose" aria-label="Close story"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button><button id="rSave" aria-label="Save story">♥</button><a id="rWa" class="wab" href="https://wa.me/" target="_blank" rel="noopener" aria-label="Share on WhatsApp"><svg viewBox="0 0 24 24" class="wai"><path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z"/><path d="M9 8.5c.2-.4.5-.5.8-.5h.5c.2 0 .4.1.5.4l.7 1.6c.1.2 0 .5-.1.6l-.5.6c.6 1.1 1.4 1.9 2.5 2.5l.6-.5c.2-.2.4-.2.6-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3-.1.6-.5.8-.6.4-1.5.5-2.4.2-2.2-.8-4-2.6-4.8-4.8-.3-.9-.2-1.8.2-2.4z" class="wap"/></svg></a><button id="rShare" aria-label="Make a story image"><svg viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button></div>
+
+
+<!-- ============ share modal + toast ============ -->
+<div class="shm" id="shm" role="dialog" aria-modal="true" aria-labelledby="shT" aria-hidden="true">
+  <div class="shc">
+    <h4><span id="shT">Share to your story</span><button class="x" id="shX" aria-label="Close">×</button></h4>
+    <div class="shp"><img id="shImg" alt="Story image preview"></div>
+    <div class="shb"><button id="shCopy">Copy text</button><a class="wa" id="shWa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp</a></div>
+    <p class="shs" id="shS">1080 × 1920 · press and hold the image to save it</p>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+`;

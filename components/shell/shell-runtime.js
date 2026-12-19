@@ -1,0 +1,417 @@
+/* a54 2Raw-style shell runtime: dock, drawers, reader, stock player, live mode.
+   Runs once in the browser on top of the markup in markup.ts. Plain JS on purpose (ported from the test build). */
+/* eslint-disable */
+export function initShell(A){
+
+const $=id=>document.getElementById(id);
+const de=document.documentElement;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LOGO_W=new Image();LOGO_W.src='/a54-logo-white.png';
+const FONT=getComputedStyle(document.body).fontFamily||'sans-serif';
+const F=A.fmt;
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let toastT;function toast(t,s){const el=$('toast');el.innerHTML='<b>'+esc(t)+'</b>'+(s?'<span>'+esc(s)+'</span>':'');el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),2600)}
+
+/* ---------- Africa outline (shared with the map tool) ---------- */
+const MAIN=[[-5.9,35.8],[-2,35.1],[1,36.5],[3,36.8],[8.6,36.9],[10.3,37.3],[11.1,36.8],[10.6,35.8],[10.1,33.9],[11.5,33.1],[13.2,32.9],[15.3,32.3],[18,30.8],[19.6,30.5],[20.1,32.1],[21.7,32.9],[23.1,32.6],[25.1,31.6],[29.9,31.2],[32.3,31.3],[34.2,31.3],[34.9,29.5],[34.3,27.9],[32.6,29.9],[33.6,27.2],[35.5,24],[37.2,21],[37.4,18.9],[38.5,18],[39.7,15.6],[41.7,13.4],[43.3,12.5],[43.2,11.6],[44.5,10.4],[47,11.1],[49,11.3],[51.2,11.8],[51.1,10.4],[50.8,8.5],[49.8,6.5],[47.9,4.5],[46,2.2],[43.5,0],[41.6,-1.7],[40.1,-3.3],[39.7,-4.1],[39.2,-6.8],[39.6,-10],[40.5,-11],[40.6,-14.5],[39.1,-17],[36.2,-18.8],[34.8,-19.8],[35.5,-22.1],[35.5,-24],[32.6,-25.9],[32.9,-26.8],[32.4,-28.7],[31,-29.9],[28,-32.9],[25.6,-34],[22.1,-34.1],[20,-34.8],[18.4,-34.3],[18.1,-32.9],[16.5,-28.6],[15.2,-27],[14.5,-22.9],[13.2,-20],[11.8,-17.3],[12.2,-14],[13.5,-11],[13.2,-8.8],[12.3,-6.1],[11.8,-4.8],[9.6,-2.3],[9.3,.4],[9.7,4],[8.5,4.5],[6.1,4.3],[4.3,6.4],[1.2,6.1],[-1,5.1],[-2.2,4.8],[-4,5.2],[-7.5,4.4],[-9.3,5.4],[-11.4,6.9],[-13.2,8.4],[-14.7,10.6],[-16.7,12.3],[-17.5,14.7],[-16.5,16.2],[-16,18.5],[-17.1,21],[-15.9,23.7],[-14.5,26],[-13.2,27.7],[-11.5,28.3],[-9.8,30.4],[-9.6,32.5],[-7.6,33.6],[-6.8,34],[-5.9,35.8]];
+const MADA=[[49.3,-12],[50.4,-15.5],[49.6,-17.5],[47.5,-24.9],[45.2,-25.5],[43.7,-23.5],[44.4,-20],[44.2,-16.5],[46.4,-15.8],[48.3,-13.6]];
+const SITES={JSE:[28.05,-26.2],NGX:[3.4,6.45],NSE:[36.8,-1.29],GSE:[-.2,5.6],BRVM:[-4,5.35],EGX:[31.24,30.04],CSE:[-7.6,33.57],ZSE:[31.05,-17.83],VFEX:[25.84,-17.93],BSE:[25.9,-24.65],LuSE:[28.3,-15.4],DSE:[39.28,-6.8],USE:[32.58,.35],SEM:[57.5,-20.16],RSE:[30.06,-1.95]};
+const px=lo=>(lo+20)*10,py=la=>(38-la)*10;
+const pth=pts=>'M'+pts.map(([a,b])=>px(a).toFixed(1)+','+py(b).toFixed(1)).join('L')+'Z';
+
+/* ---------- generated art (no photos) ---------- */
+const HUES={Banking:'#3b82f6',Telecoms:'#a855f7',Mining:'#d4a017',Agriculture:'#22a55e',Energy:'#f97316','Consumer Goods':'#ec4899','Market Wrap':'var(--A)',Commodities:'#d4a017','Policy & Macro':'#3b82f6','Cross-Border Guide':'#14b8a6'};
+let artN=0;
+function art(o){
+  const id='g'+(++artN),hue=o.hue||'var(--A)',W=400,H=o.h||500,s=o.series||[];
+  let chart='';
+  if(s.length>1){const mn=Math.min(...s),mx=Math.max(...s),r=mx-mn||1,top=H*.42,bot=H*.86;
+    const p=s.map((v,i)=>[(i/(s.length-1))*W,bot-(v-mn)/r*(bot-top)]);
+    const line=p.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ');
+    chart='<polygon points="0,'+H+' '+line+' '+W+','+H+'" fill="url(#'+id+'a)"/><polyline points="'+line+'" fill="none" stroke="'+(o.lc||'#fff')+'" stroke-opacity=".9" stroke-width="3" stroke-linejoin="round"/><circle cx="'+p[p.length-1][0]+'" cy="'+p[p.length-1][1]+'" r="6" fill="#fff"/>';}
+  const grid=Array.from({length:6},(_,i)=>'<line x1="0" x2="'+W+'" y1="'+(H*(i+1)/7)+'" y2="'+(H*(i+1)/7)+'" stroke="#fff" stroke-opacity=".06"/>').join('');
+  const big=o.big?'<text x="22" y="'+(o.bigY||H*.3)+'" style="font-family:var(--font-sans),sans-serif" font-weight="800" font-size="'+(o.bigS||96)+'" fill="#fff" fill-opacity=".16" letter-spacing="-3">'+esc(o.big)+'</text>':'';
+  const map=o.map?'<g transform="translate('+(W*.18)+','+(H*.06)+') scale('+(W*.64/860)+')" opacity=".5"><path d="'+pth(MAIN)+'" fill="#fff" fill-opacity=".08" stroke="#fff" stroke-opacity=".5" stroke-width="5"/><path d="'+pth(MADA)+'" fill="#fff" fill-opacity=".08" stroke="#fff" stroke-opacity=".5" stroke-width="5"/>'+Object.values(SITES).map(([a,b])=>'<circle cx="'+px(a)+'" cy="'+py(b)+'" r="16" fill="#fff"/>').join('')+'</g>':'';
+  const emo=o.emoji?'<text x="'+(W-24)+'" y="'+(o.emoY||70)+'" text-anchor="end" font-size="'+(o.emoS||46)+'">'+esc(o.emoji)+'</text>':'';
+  return '<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:'+hue+'"/><stop offset="1" style="stop-color:#0b0806"/></linearGradient><radialGradient id="'+id+'r" cx=".85" cy=".1" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><linearGradient id="'+id+'a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="'+W+'" height="'+H+'" fill="url(#'+id+')"/><rect width="'+W+'" height="'+H+'" fill="url(#'+id+'r)"/>'+grid+map+big+chart+emo+'</svg>';
+}
+
+/* ---------- state ---------- */
+let D={ex:[],stocks:[],com:[],fx:[],fxT:{},arts:[]};
+const exBy=()=>new Map(D.ex.map(e=>[e.code,e]));
+const stockKey=s=>s.exchangeCode+':'+s.ticker;
+const findStock=k=>D.stocks.find(s=>stockKey(s)===k||s.ticker===k);
+const flagOf=slug=>A.COUNTRY_BY_SLUG.get(slug)?.flag||'';
+const usd=(v,c)=>v/((D.fxT[c]||{perUsd:1}).perUsd||1);
+const pct=v=>F.fmtPct(v);
+const tone=v=>v>0?'up':v<0?'dn':'';
+const series=(key,last,chg,n=30)=>A.walkSeries(key,last,chg,n,.014);
+
+async function loadData(){
+  const [m,arts]=await Promise.all([A.loadMarket(),A.listArticles({status:'PUBLISHED'})]);
+  const ex=m.exchanges,stocks=m.stocks,com=m.commodities,fx=m.fx;
+  D={ex,stocks,com,fx,fxT:A.toFxTable(fx),arts};
+}
+
+/* ---------- theme ---------- */
+const ACC=[['copper','#F07A34'],['emerald','#1EBE82'],['gold','#DEA828'],['ocean','#348CFA'],['rose','#EC5478'],['violet','#8C64FA'],['kente','linear-gradient(135deg,#D43C28 50%,#F6BE28 50%)']];
+function theme(){return store.get('a54-theme',{mode:'dark',accent:'copper',base:'espresso'})}
+function applyTheme(t){de.dataset.accent=t.accent||'copper';de.dataset.base=t.base||'espresso';de.classList.toggle('light',t.mode==='light');store.set('a54-theme',t);paintTheme();try{window.dispatchEvent(new CustomEvent('a54-theme',{detail:t}))}catch(e){}
+  /* re-render art so gradients pick up the new accent in Safari */ }
+function paintTheme(){const t=theme();$('tpAcc').innerHTML=ACC.map(([id,c])=>'<button data-a="'+id+'" aria-label="'+id+'" aria-pressed="'+(t.accent===id)+'" style="background:'+c+'"></button>').join('');
+  $('tpMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((t.mode||'dark')===b.dataset.m)));
+  $('tpBase').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((t.base||'espresso')===b.dataset.b)));}
+$('tpAcc').onclick=e=>{const b=e.target.closest('button');if(b)applyTheme({...theme(),accent:b.dataset.a})};
+$('tpMode').onclick=e=>{const b=e.target.closest('button');if(b)applyTheme({...theme(),mode:b.dataset.m})};
+$('tpBase').onclick=e=>{const b=e.target.closest('button');if(b)applyTheme({...theme(),base:b.dataset.b,mode:'dark'})};
+const openPal=()=>{paintTheme();$('tpop').hidden=!$('tpop').hidden};
+$('dkPal').onclick=openPal;$('youPal').onclick=openPal;$('tpX').onclick=()=>$('tpop').hidden=true;
+
+/* ---------- intro ---------- */
+function intro(){
+  const m=$('introMap');
+  m.innerHTML='<path class="land" d="'+pth(MAIN)+'"/><path class="land2" d="'+pth(MADA)+'"/>'+Object.entries(SITES).map(([c,[a,b]],i)=>'<circle class="pr" cx="'+px(a)+'" cy="'+py(b)+'" r="6" style="animation-delay:'+(1.8+i*.12)+'s"/><circle class="pt" cx="'+px(a)+'" cy="'+py(b)+'" r="7" style="animation-delay:'+(1.2+i*.08)+'s"/>').join('');
+  let t0=performance.now();const dur=3600;
+  const step=now=>{const p=Math.min(1,(now-t0)/dur);$('introProg').style.width=(p*100)+'%';if(p<1)requestAnimationFrame(step);else $('intro').classList.add('ready')};
+  requestAnimationFrame(step);
+  if(de.classList.contains('nointro')){$('intro').hidden=true;route();return}
+  const go=()=>{try{sessionStorage.setItem('a54-intro','1')}catch(e){}$('intro').classList.add('gone');setTimeout(()=>$('intro').hidden=true,900);route()};
+  $('enterBtn').onclick=go;
+  document.addEventListener('keydown',function k(e){if(e.key==='Enter'&&!$('intro').hidden&&!$('intro').classList.contains('gone')){go();document.removeEventListener('keydown',k)}});
+}
+
+/* ---------- home ---------- */
+let slides=[],si=0,slideT;
+function buildSlides(){
+  const g=[...D.stocks].sort((a,b)=>b.change24h-a.change24h)[0];
+  const c=[...D.com].sort((a,b)=>Math.abs(b.change24h)-Math.abs(a.change24h))[0];
+  const cap=D.ex.reduce((s,e)=>s+e.marketCapUsdBn,0),wy=D.ex.reduce((s,e)=>s+e.ytdUsd*e.marketCapUsdBn,0)/cap;
+  slides=[
+    {k:'Market pulse',t:'African markets are '+(wy>=0?'up ':'down ')+F.fmtNumber(Math.abs(wy),1)+'% this year in dollars',p:D.ex.filter(e=>e.change24h>0).length+' of '+D.ex.length+' exchanges higher today · combined cap $'+(cap/1000).toFixed(2)+'tn',hue:'var(--A)',art:{series:series('a54-composite',1000*(1+wy/100),wy*1.1,60),map:true},btn:['Open exchange map','tool:map']},
+    ...D.arts.slice(0,3).map(a=>({k:a.category,t:a.headline,p:a.dek,hue:HUES[a.category],art:{series:series(a.id,100,8),emoji:a.countryTags.slice(0,3).map(flagOf).join(' ')},btn:['Read story','story:'+a.slug]})),
+    {k:'Top gainer',t:g.name+' '+(g.change24h>=0?'jumps ':'slips ')+F.fmtNumber(Math.abs(g.change24h))+'%',p:g.exchangeCode+' · '+g.sector+' · '+g.currency+' '+F.fmtPrice(g.price),hue:HUES[g.sector],art:{series:series(g.ticker,g.price,g.ytd),big:g.ticker},btn:['View stock','stock:'+stockKey(g)]},
+    {k:'Commodities',t:c.name+' '+(c.change24h>=0?'rises ':'falls ')+F.fmtNumber(Math.abs(c.change24h))+'% to '+F.fmtPrice(c.price),p:c.note,hue:'#d4a017',art:{series:c.history,big:c.symbol},btn:['Commodity board','tool:commodities']},
+  ];
+}
+function renderHome(){
+  buildSlides();
+  $('dkSlides').innerHTML=slides.map((s,i)=>'<div class="dks'+(i===si?' on':'')+'"><div class="bg">'+art({hue:s.hue,h:560,...s.art,big:s.art.big})+'</div><div class="poster">'+art({hue:s.hue,h:300,series:s.art.series,big:s.art.big,bigS:70,bigY:90,emoji:s.art.emoji})+'</div></div>').join('');
+  $('dkPips').innerHTML=slides.map((s,i)=>'<button type="button" aria-label="Slide '+(i+1)+'" aria-current="'+(i===si)+'"></button>').join('');
+  showSlide(si);
+  $('dkNews').innerHTML=D.arts.slice(0,4).map(a=>'<button class="dkcard" data-go="story:'+esc(a.slug)+'"><span class="im">'+art({hue:HUES[a.category],h:250,series:series(a.id,100,6),emoji:a.countryTags.slice(0,3).map(flagOf).join(' '),emoS:34,emoY:50})+'<span class="tagc">'+esc(a.category)+'</span></span><b>'+esc(a.headline)+'</b><small>'+a.readingMinutes+' min read</small></button>').join('');
+  $('dkEx').innerHTML=[...D.ex].sort((a,b)=>b.marketCapUsdBn-a.marketCapUsdBn).slice(0,6).map(e=>'<button class="dkcard" data-go="ex:'+e.code+'"><span class="im">'+art({hue:exHue(e.code),h:400,series:series(e.code,e.indexValue,e.ytdLocal),big:e.code,bigS:84,bigY:120,emoji:flagOf(e.countrySlug)})+'<span class="chg '+tone(e.change24h)+'">'+pct(e.change24h)+'</span><span class="pl"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span><b>'+esc(e.indexName)+'</b><small>'+esc(e.name)+'</small></button>').join('');
+  const mv=[...D.stocks].sort((a,b)=>Math.abs(b.change24h)-Math.abs(a.change24h)).slice(0,5);
+  $('dkMov').innerHTML=mv.map(s=>'<button class="dkcard" data-go="stock:'+stockKey(s)+'"><span class="im">'+art({hue:HUES[s.sector],h:711,series:series(s.ticker,s.price,s.ytd),big:s.ticker,bigS:80,bigY:150})+'<span class="tagc">'+esc(s.exchangeCode)+'</span><span class="chg '+tone(s.change24h)+'">'+pct(s.change24h)+'</span><span class="pl"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></span><b>'+esc(s.name)+'</b><small>'+esc(s.currency)+' '+F.fmtPrice(s.price)+'</small></button>').join('');
+  renderPhoneHome();
+}
+function showSlide(i){
+  si=(i+slides.length)%slides.length;const s=slides[si];
+  [...$('dkSlides').children].forEach((el,j)=>el.classList.toggle('on',j===si));
+  [...$('dkPips').children].forEach((el,j)=>el.setAttribute('aria-current',String(j===si)));
+  $('dkHtx').innerHTML='<span class="k">'+esc(s.k)+'</span><h1>'+esc(s.t)+'</h1><p>'+esc(s.p)+'</p><div class="dkbtns"><button class="dkbtn main" data-go="'+esc(s.btn[1])+'"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'+esc(s.btn[0])+'</button><button class="dkbtn" data-go="news">All news</button></div>';
+  $('dkHtx').style.animation='none';void $('dkHtx').offsetWidth;$('dkHtx').style.animation='';
+  clearTimeout(slideT);if(!$('dkHero').classList.contains('paused'))slideT=setTimeout(()=>showSlide(si+1),7000);
+}
+$('dkPrev').onclick=()=>showSlide(si-1);$('dkNext').onclick=()=>showSlide(si+1);
+$('dkPips').onclick=e=>{const b=e.target.closest('button');if(b)showSlide([...$('dkPips').children].indexOf(b))};
+$('dkHero').onmouseenter=()=>{$('dkHero').classList.add('paused');clearTimeout(slideT)};
+$('dkHero').onmouseleave=()=>{$('dkHero').classList.remove('paused');showSlide(si)};
+let phi=0,phT;
+function renderPhoneHome(){
+  const list=D.arts.slice(0,5);if(!list.length)return;
+  const show=()=>{const a=list[phi%list.length];$('count').textContent=String(phi%list.length+1).padStart(2,'0')+' / '+String(list.length).padStart(2,'0');
+    $('stage').classList.add('swap');setTimeout(()=>{$('sub').innerHTML='<small>'+esc(a.category)+'</small>'+esc(a.headline);$('sub').dataset.go='story:'+a.slug;$('stage').classList.remove('swap')},300)};
+  clearTimeout(phT);show();phT=setInterval(()=>{phi++;show()},6000);
+  renderTick();
+}
+function renderTick(){$('tick').innerHTML=[...D.ex].sort((a,b)=>b.marketCapUsdBn-a.marketCapUsdBn).slice(0,6).map(e=>'<span>'+e.code+' <em class="'+tone(e.change24h)+'" style="font-style:normal">'+pct(e.change24h)+'</em></span>').join('')}
+$('sub').onclick=()=>go($('sub').dataset.go);
+const exHue=c=>['#e0782f','#22a55e','#3b82f6','#d4a017','#a855f7','#ec4899','#14b8a6','#ef4444','#f97316','#6366f1','#84cc16','#06b6d4','#e11d48','#0ea5e9','#eab308'][Object.keys(SITES).indexOf(c)%15];
+
+/* ---------- live mode (logo button) ---------- */
+let live=false,livePaused=false,liveT,liveI=0;
+function setLive(on){
+  live=on;livePaused=false;de.classList.toggle('playing',on);
+  ['logoBtn','dockLogo','fabLogo'].forEach(id=>$(id).setAttribute('aria-pressed',String(on)));
+  document.querySelectorAll('.lvIco,#pIcon').forEach(s=>s.innerHTML=on?'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>':'<path d="M8 5v14l11-7z"/>');
+  $('dkLiveT').textContent=on?'Live prices on':'Go live';$('dkPlayT').textContent=on?'Live':'Go live';
+  $('mini').classList.toggle('on',on);clearInterval(liveT);
+  if(on){liveTick();liveT=setInterval(liveTick,3000);toast('Live prices on','Index levels and stock prices update every few seconds')}
+  else $('dkLiveS').textContent='Stream market prices';
+}
+async function liveTick(){
+  if(livePaused)return;
+  const jit=v=>v*(1+(Math.random()-.5)*.0012);
+  D.ex=D.ex.map(e=>{const nv=jit(e.indexValue),prev=e.indexValue/(1+e.change24h/100);return {...e,indexValue:nv,change24h:(nv/prev-1)*100}});
+  D.stocks=D.stocks.map(s=>{const nv=jit(s.price),prev=s.price/(1+s.change24h/100);return {...s,price:nv,change24h:(nv/prev-1)*100}});
+  const e=D.ex[liveI++%D.ex.length];
+  $('miniIc').textContent=e.code;$('miniT').innerHTML=esc(e.indexName)+' '+F.fmtNumber(e.indexValue)+'<span class="eq"><i></i><i></i><i></i></span>';
+  $('miniS').innerHTML='<span class="'+tone(e.change24h)+'">'+pct(e.change24h)+'</span> today · '+esc(e.name)+' · '+e.status;
+  $('dkLiveS').textContent=e.code+' '+pct(e.change24h);
+  renderTick();
+  if(de.classList.contains('podsopen')&&curEx)renderPgCar(curEx,true);
+}
+['logoBtn','dockLogo','fabLogo','dkLive','dkPlay'].forEach(id=>$(id).onclick=()=>setLive(!live));
+$('miniPlay').onclick=()=>{livePaused=!livePaused;$('miniIcon').innerHTML=livePaused?'<path d="M8 5v14l11-7z"/>':'<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';$('miniPlay').setAttribute('aria-label',livePaused?'Resume live prices':'Pause live prices')};
+$('miniX').onclick=()=>setLive(false);
+$('miniOpen').onclick=()=>go('markets');
+
+/* ---------- navigation ---------- */
+const VIEWS={home:'',news:'newsopen',markets:'podsopen',library:'libopen',you:'open'};
+function closeAll(){Object.values(VIEWS).forEach(c=>c&&de.classList.remove(c));['news','lib','drawer'].forEach(id=>{$(id).setAttribute('aria-hidden','true')});$('pods').setAttribute('aria-hidden','true');$('pods').inert=true}
+function setView(v){
+  closeAll();if(VIEWS[v])de.classList.add(VIEWS[v]);
+  if(v==='news')$('news').setAttribute('aria-hidden','false');
+  if(v==='library')$('lib').setAttribute('aria-hidden','false');
+  if(v==='you'){$('drawer').setAttribute('aria-hidden','false');renderYou()}
+  if(v==='markets'){$('pods').setAttribute('aria-hidden','false');$('pods').inert=false;showPgHome()}
+  document.querySelectorAll('.tab[data-v]').forEach(t=>t.setAttribute('aria-current',t.dataset.v===v?'page':'false'));
+  view=v;
+}
+let view='home';
+function setHash(h){try{history.replaceState(history.state,'',h?'#'+h:location.pathname+location.search)}catch(e){}}
+function go(target){
+  if(!target)return;
+  const [k,...r]=target.split(':');const v=r.join(':');
+  if(k in VIEWS){closeOverlays();if(k==='home'&&location.pathname!=='/'){closeAll();A.navigate('/');return}if(k!=='home'&&view==='page'){/* drawer over the current page */}setView(k);setHash(k==='home'?'':k);if(k==='news')refreshArts();return}
+  if(k==='story')return openStory(v);
+  if(k==='stock')return openStock(v);
+  if(k==='ex'){closeOverlays();setView('markets');setHash('markets');return openEx(v)}
+  if(k==='tool')return openTool(v);
+  if(k==='country')return openTool('country',v);
+}
+document.addEventListener('click',e=>{const el=e.target.closest('[data-go]');if(el&&!el.closest('#pageFrame')){e.preventDefault();go(el.dataset.go)}
+  const a=e.target.closest('a[href^="#"]');if(a&&!a.closest('#pageFrame')){e.preventDefault();const h=a.getAttribute('href').slice(1);go(h.startsWith('tool-')?'tool:'+h.slice(5):h)}});
+document.querySelectorAll('.tab[data-v]').forEach(t=>t.onclick=()=>go(t.dataset.v));
+$('scrim').onclick=()=>{if(view==='page'||location.pathname!=='/'){closeAll();document.querySelectorAll('.tab[data-v]').forEach(t=>t.setAttribute('aria-current','false'));view='page';setHash('');}else go('home')};
+$('closeN').onclick=$('closeL').onclick=$('closeD').onclick=()=>$('scrim').onclick();
+$('dkAcct').onclick=()=>go('you');
+$('dkPin').onclick=()=>{const on=de.classList.toggle('navx');$('dkPin').setAttribute('aria-expanded',String(on));$('dkPinT').textContent=on?'Close menu':'Keep menu open'};
+function closeOverlays(){['reader','player'].forEach(id=>{$(id).classList.remove('on');$(id).setAttribute('aria-hidden','true')});stopVoice();stopReplay()}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('tpop').hidden){$('tpop').hidden=true;return}if($('shm').classList.contains('on')){closeShare();return}
+  if($('reader').classList.contains('on')||$('player').classList.contains('on')){closeOverlays();setHash(view==='home'?'':view);return}if(view!=='home')go('home')});
+function route(){const h=location.hash.slice(1);
+  if(h.startsWith('story-'))return openStory(h.slice(6));
+  if(h.startsWith('tool-'))return openTool(h.slice(5));
+  if(h.startsWith('country-'))return openTool('country',h.slice(8));
+  if(h in VIEWS)return setView(h);setView('home')}
+
+/* ---------- markets (exchange icons → stock carousel) ---------- */
+let curEx=null;
+function renderPgGrid(){
+  const open=D.ex.filter(e=>e.status==='Open').length;
+  $('pgSub0').textContent=D.ex.length+' African exchanges · '+open+' open now · tap one for its stocks';
+  $('pgGrid').innerHTML=D.ex.map((e,i)=>{const h=exHue(e.code);return '<button class="pga" role="listitem" data-ex="'+e.code+'" style="--i:'+i+'"><span class="pgi" style="--c1:'+h+';--c2:#1a1310"><b>'+esc(e.code)+'</b><span class="bdg" style="background:'+(e.change24h>=0?'rgb(var(--up))':'rgb(var(--down))')+'">'+(e.change24h>=0?'▲':'▼')+'</span></span><span class="l">'+flagOf(e.countrySlug)+' '+esc(e.indexName)+'<small class="'+tone(e.change24h)+'">'+pct(e.change24h)+'</small></span></button>'}).join('');
+}
+$('pgGrid').onclick=e=>{const b=e.target.closest('[data-ex]');if(b)openEx(b.dataset.ex)};
+function showPgHome(){$('pgHome').hidden=false;$('pgCarV').hidden=true;curEx=null;renderPgGrid()}
+function openEx(code){curEx=code;$('pgHome').hidden=true;$('pgCarV').hidden=false;renderPgCar(code)}
+$('pgBack').onclick=showPgHome;
+function renderPgCar(code,keep){
+  const e=exBy().get(code);if(!e)return;const h=exHue(code);
+  $('pgIco').style.cssText='--c1:'+h+';--c2:#1a1310';$('pgIco').innerHTML='<b>'+esc(code)+'</b>';
+  $('pgName').textContent=flagOf(e.countrySlug)+' '+e.name;
+  $('pgSub').innerHTML=esc(e.indexName)+' '+F.fmtNumber(e.indexValue)+' · <span class="'+tone(e.change24h)+'">'+pct(e.change24h)+'</span> · '+e.status+' · '+e.open+'–'+e.close;
+  const list=D.stocks.filter(s=>s.exchangeCode===code).sort((a,b)=>b.marketCapUsdM-a.marketCapUsdM);
+  const car=$('pgCar'),sc=car.scrollLeft;
+  car.innerHTML=list.length?list.map(s=>'<button class="pgc" data-st="'+stockKey(s)+'">'+art({hue:HUES[s.sector],h:711,series:series(s.ticker,s.price,s.ytd),big:s.ticker,bigS:86,bigY:170})+'<span class="tk">'+esc(s.sector)+'</span><span class="du '+tone(s.change24h)+'">'+pct(s.change24h)+'</span><span class="pp"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span><span class="tx"><b>'+esc(s.name)+'</b><span>'+esc(s.ticker)+' · '+esc(s.currency)+' '+F.fmtPrice(s.price)+' · YTD '+pct(s.ytd)+'</span></span></button>').join(''):'<p class="empty" style="margin:auto">No tracked stocks on this exchange yet.</p>';
+  $('pgDots').innerHTML=list.map((_,i)=>'<i'+(i===0?' class="on"':'')+'></i>').join('');
+  if(keep)car.scrollLeft=sc;else car.scrollLeft=0;markCur();
+}
+function markCur(){const car=$('pgCar'),cards=[...car.querySelectorAll('.pgc')];if(!cards.length)return;const mid=car.scrollLeft+car.clientWidth/2;let bi=0,bd=1e9;cards.forEach((c,i)=>{const d=Math.abs(c.offsetLeft+c.offsetWidth/2-mid);if(d<bd){bd=d;bi=i}});cards.forEach((c,i)=>c.classList.toggle('cur',i===bi));[...$('pgDots').children].forEach((d,i)=>d.classList.toggle('on',i===bi))}
+$('pgCar').addEventListener('scroll',()=>requestAnimationFrame(markCur),{passive:true});
+$('pgCar').onclick=e=>{const c=e.target.closest('.pgc');if(!c)return;if(!c.classList.contains('cur')){c.scrollIntoView({behavior:'smooth',inline:'center',block:'nearest'});return}openStock(c.dataset.st)};
+$('pgCar').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();$('pgCar').scrollBy({left:(e.key==='ArrowRight'?1:-1)*300,behavior:'smooth'})}});
+
+/* ---------- stock player ---------- */
+let curStock=null,hist=[],repT;
+function openStock(k){
+  const s=findStock(k);if(!s)return;curStock=stockKey(s);
+  hist=series(s.ticker,s.price,Math.max(-60,Math.min(120,s.ytd/3)));
+  $('plArt').innerHTML=art({hue:HUES[s.sector],h:800,series:hist,big:s.ticker,bigS:120,bigY:200});
+  $('plTop').textContent='Now viewing · '+s.exchangeCode;$('plCat').textContent=s.sector;$('plT').textContent=s.name;
+  const e=exBy().get(s.exchangeCode);
+  $('plMeta').textContent=s.ticker+' · '+(e?flagOf(e.countrySlug)+' '+e.name:'')+' · Mkt cap $'+F.fmtCompact(s.marketCapUsdM*1e6)+' · Yield '+F.fmtNumber(s.dividendYield,1)+'%'+(s.peRatio?' · P/E '+F.fmtNumber(s.peRatio,1):'');
+  $('seek').value=29;scrub();
+  $('plFav').classList.toggle('on',watchlist().includes(s.ticker));
+  $('player').classList.add('on');$('player').setAttribute('aria-hidden','false');
+}
+function scrub(){const s=findStock(curStock);if(!s)return;const i=+$('seek').value,v=hist[i],first=hist[0];
+  $('seek').style.setProperty('--p',(i/29*100)+'%');
+  const d=new Date();d.setDate(d.getDate()-(29-i));
+  $('tNow').textContent=i===29?'30 days ago → today':d.toLocaleDateString('en-GB',{day:'2-digit',month:'short'});
+  $('tEnd').textContent=i===29?'Today':(29-i)+' days ago';
+  const ch=i===29?s.change24h:(v/first-1)*100;
+  $('plPx').innerHTML=esc(s.currency)+' '+F.fmtPrice(i===29?s.price:v)+'<small class="'+tone(ch)+'">'+pct(ch)+(i===29?' today':' vs 30d ago')+'</small>'}
+$('seek').oninput=scrub;
+$('back1').onclick=()=>{$('seek').value=Math.max(0,+$('seek').value-1);scrub()};
+$('fwd1').onclick=()=>{$('seek').value=Math.min(29,+$('seek').value+1);scrub()};
+function stopReplay(){clearInterval(repT);repT=null;$('plIcon').innerHTML='<path d="M8 5v14l11-7z"/>'}
+$('plPlay').onclick=()=>{if(repT){stopReplay();return}$('seek').value=0;scrub();$('plIcon').innerHTML='<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';repT=setInterval(()=>{const v=+$('seek').value+1;$('seek').value=v;scrub();if(v>=29)stopReplay()},140)};
+$('plClose').onclick=()=>{stopReplay();$('player').classList.remove('on');$('player').setAttribute('aria-hidden','true')};
+$('plFav').onclick=()=>{const s=findStock(curStock);const on=toggleWatch(s.ticker);$('plFav').classList.toggle('on',on);toast(on?'Added to watchlist':'Removed from watchlist',s.name)};
+$('plAdd').onclick=()=>{const s=findStock(curStock);const y=you();const h=y.holdings.find(x=>x.k===stockKey(s));if(h)h.q+=100;else y.holdings.push({k:stockKey(s),q:100});saveYou(y);toast('Added 100 shares to your portfolio',s.name+' · open You to edit')};
+
+/* ---------- You: portfolio & watchlist ---------- */
+const SAMPLE={name:'Guest investor',holdings:[{k:'NSE:SCOM',q:40000},{k:'JSE:NPN',q:60},{k:'GSE:MTNGH',q:50000},{k:'CSE:ATW',q:150},{k:'NGX:GTCO',q:120000},{k:'JSE:GFI',q:300}]};
+const you=()=>store.get('a54-you',SAMPLE);
+const saveYou=y=>{store.set('a54-you',y);if(view==='you')renderYou();renderAcct()};
+const watchlist=()=>store.get('a54-watchlist',['SCOM','GFI','DANGCEM','ATW']);
+function toggleWatch(t){const w=watchlist();const on=!w.includes(t);store.set('a54-watchlist',on?[...w,t]:w.filter(x=>x!==t));if(view==='you')renderYou();return on}
+const savedStories=()=>store.get('a54-saved',[]);
+function initials(n){return (n||'?').split(/\s+/).map(w=>w[0]).join('').slice(0,2).toUpperCase()}
+function renderAcct(){const y=you();$('dkAv').textContent=initials(y.name);$('dkAccT').textContent=y.name}
+function renderYou(){
+  const y=you();let val=0,day=0;
+  const rows=y.holdings.map(h=>{const s=findStock(h.k);if(!s)return '';const v=usd(s.price*h.q,s.currency),d=v-v/(1+s.change24h/100);val+=v;day+=d;
+    return '<div class="fav"><span class="fart" style="background:'+HUES[s.sector]+'">'+esc(s.ticker.slice(0,5))+'</span><div data-go="stock:'+h.k+'"><b>'+esc(s.name)+'</b><span>'+h.q.toLocaleString()+' shares · '+esc(s.currency)+' '+F.fmtPrice(s.price)+'</span></div><div class="rt"><b>$'+F.fmtNumber(v,0)+'</b><span class="'+tone(s.change24h)+'">'+pct(s.change24h)+'</span></div><button class="fbtn" data-rm="'+h.k+'" aria-label="Remove '+esc(s.name)+'">×</button></div>'}).join('');
+  $('holds').innerHTML=rows||'<p class="empty">No holdings yet. Add one below or tap + on any stock.</p>';
+  $('pName').textContent=y.name;$('av').textContent=initials(y.name);$('cName').textContent=y.name.toUpperCase();$('nameIn').value=y.name;
+  $('pv').textContent='$'+F.fmtNumber(val,0);$('pvd').innerHTML='<span class="'+tone(day)+'">'+(day>=0?'+':'−')+'$'+F.fmtNumber(Math.abs(day),0)+' today</span>';
+  $('tier').textContent=val>250000?'Gold member':val>50000?'Copper member':'Starter';
+  $('stVal').textContent='$'+F.fmtCompact(val);$('stDay').innerHTML='<span class="'+tone(day)+'">'+(day>=0?'+':'−')+'$'+F.fmtCompact(Math.abs(day))+'</span>';
+  $('stHold').textContent=y.holdings.length;
+  const w=watchlist();$('stWatch').textContent=w.length;
+  const wk=A.walkSeries('pf'+y.holdings.length,val||1,2.5,7,.01),mx=Math.max(...wk),mn=Math.min(...wk)*.96,days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],td=(new Date().getDay()+6)%7;
+  $('week').innerHTML=wk.map((v,i)=>{const dIdx=(td-6+i+7)%7;return '<div class="wd'+(i===6?' today':'')+'" title="$'+F.fmtNumber(v,0)+'"><i style="height:'+(12+(v-mn)/(mx-mn||1)*82)+'%"></i>'+days[dIdx]+'</div>'}).join('');
+  $('watch').innerHTML=w.map(t=>{const s=findStock(t);if(!s)return '';return '<div class="fav"><span class="fart" style="background:'+HUES[s.sector]+'">'+esc(s.ticker.slice(0,5))+'</span><div data-go="stock:'+stockKey(s)+'"><b>'+esc(s.name)+'</b><span>'+esc(s.exchangeCode)+' · '+esc(s.currency)+' '+F.fmtPrice(s.price)+' · <em class="'+tone(s.change24h)+'" style="font-style:normal">'+pct(s.change24h)+'</em></span></div><button class="fbtn on" data-unw="'+esc(t)+'" aria-label="Remove from watchlist">★</button></div>'}).join('')||'<p class="empty">Tap ★ on any stock to watch it.</p>';
+  const sv=savedStories();
+  $('saved').innerHTML=sv.map(sl=>{const a=D.arts.find(x=>x.slug===sl);if(!a)return '';return '<div class="fav"><span class="fart" style="background:'+(HUES[a.category]||'var(--A)')+'">♥</span><div data-go="story:'+esc(a.slug)+'"><b>'+esc(a.headline)+'</b><span>'+esc(a.category)+' · '+a.readingMinutes+' min</span></div><button class="fbtn on" data-unsave="'+esc(sl)+'" aria-label="Remove saved story">♥</button></div>'}).join('')||'<p class="empty">Tap ♥ on a story to save it here.</p>';
+  const mg=store.get('a54-mortgages',[]);
+  $('mortg').innerHTML=mg.map(m=>'<div class="fav"><span class="fart" style="background:var(--A)">🏠</span><div data-go="tool:mortgage:'+esc(m.countries.join(','))+'"><b>'+esc(m.countries.map(c=>flagOf(c)+' '+(A.COUNTRY_BY_SLUG.get(c)?.name||c)).join(' · '))+'</b><span>'+esc(m.priceCurrency)+' '+F.fmtNumber(m.price,0)+' · '+m.downPct+'% down · '+m.tenure+'y'+(m.cheapest?' · cheapest '+esc(A.COUNTRY_BY_SLUG.get(m.cheapest)?.name||''):'')+'</span></div><button class="fbtn" data-unm="'+esc(m.id)+'" aria-label="Delete comparison">×</button></div>').join('')||'<p class="empty">Use “Save comparison” in the mortgage calculator.</p>';
+  $('ahT').innerHTML=[...D.stocks].sort((a,b)=>a.name.localeCompare(b.name)).map(s=>'<option value="'+stockKey(s)+'">'+esc(s.name)+' ('+esc(s.ticker)+')</option>').join('');
+}
+$('drawer').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.rm){const y=you();y.holdings=y.holdings.filter(h=>h.k!==b.dataset.rm);saveYou(y)}
+  if(b.dataset.unw){toggleWatch(b.dataset.unw)}
+  if(b.dataset.unsave){store.set('a54-saved',savedStories().filter(s=>s!==b.dataset.unsave));renderYou()}
+  if(b.dataset.unm){store.set('a54-mortgages',store.get('a54-mortgages',[]).filter(m=>m.id!==b.dataset.unm));renderYou()}});
+$('addHold').onsubmit=e=>{e.preventDefault();const k=$('ahT').value,q=Math.round(+$('ahQ').value);if(!k||!(q>0)){toast('Enter a number of shares');return}const y=you();const h=y.holdings.find(x=>x.k===k);if(h)h.q+=q;else y.holdings.push({k,q});$('ahQ').value='';saveYou(y);toast('Holding added',findStock(k)?.name)};
+$('nameForm').onsubmit=e=>{e.preventDefault();const y=you();y.name=$('nameIn').value.trim()||'Guest investor';saveYou(y);toast('Name saved')};
+$('youReset').onclick=()=>{store.set('a54-you',SAMPLE);renderYou();renderAcct();toast('Sample portfolio restored')};
+
+/* ---------- News ---------- */
+function newsArt(a,h,big){return art({hue:HUES[a.category],h,series:series(a.id,100,a.category==='Commodities'?-6:8),emoji:a.countryTags.slice(0,3).map(flagOf).join(' '),emoS:h>500?60:34,emoY:h>500?90:50,big})}
+function renderNews(){
+  const arts=D.arts;
+  $('ncar').innerHTML=arts.slice(0,6).map(a=>'<div class="cov" role="button" tabindex="0" data-go="story:'+esc(a.slug)+'">'+newsArt(a,600)+'<div class="cinfo"><span class="cat">'+esc(a.category)+'</span><h3>'+esc(a.headline)+'</h3><span class="meta">'+F.fmtDate(a.publishedAt||a.updatedAt,{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+a.readingMinutes+' min read</span><div class="acts"><span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></div></div></div>').join('')||'<p class="empty">No stories published yet. Open the Newsroom desk to write one.</p>';
+  const cats=['Market Wrap','Commodities','Policy & Macro','Cross-Border Guide'];
+  $('nsecs').innerHTML=cats.map(c=>{const l=arts.filter(a=>a.category===c);if(!l.length)return '';return '<div class="sec">'+esc(c)+' <small>'+l.length+' '+(l.length>1?'stories':'story')+'</small></div><div class="nsec">'+l.map(a=>'<button class="nth" data-go="story:'+esc(a.slug)+'"><span class="im">'+newsArt(a,270)+'</span><b>'+esc(a.headline)+'</b><span>'+a.readingMinutes+' min · '+a.countryTags.slice(0,3).map(flagOf).join(' ')+'</span></button>').join('')+'</div>'}).join('');
+  const nb=$('newsBadge');nb.hidden=!arts.length;nb.textContent=String(Math.min(9,arts.length));
+}
+const scrollCar=(id,d)=>$(id).scrollBy({left:d*($(id).firstElementChild?.offsetWidth+14||300),behavior:'smooth'});
+$('ncarL').onclick=()=>scrollCar('ncar',-1);$('ncarR').onclick=()=>scrollCar('ncar',1);$('carL').onclick=()=>scrollCar('car',-1);$('carR').onclick=()=>scrollCar('car',1);
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList?.contains('cov'))go(e.target.dataset.go)});
+$('deskBtn').onclick=()=>openTool('desk');
+
+/* ---------- reader ---------- */
+let curArt=null;
+async function openStory(slug){
+  let a=D.arts.find(x=>x.slug===slug)||await A.getArticle(slug);if(!a){toast('Story not found');return}
+  curArt=a;stopVoice();
+  $('rArt').innerHTML=newsArt(a,700,a.tickers[0]||'');
+  $('rCat').textContent=a.category;$('rT').textContent=a.headline;
+  $('rMeta').textContent=F.fmtDate(a.publishedAt||a.updatedAt,{day:'2-digit',month:'short',year:'numeric'})+' · '+a.readingMinutes+' min read · '+a.author;
+  const tk=a.takeaways.length?'<div class="tk"><b>Key investor takeaways</b><ul>'+a.takeaways.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>':'';
+  const tb=a.tables.map(t=>'<div class="tbl"><table><caption>'+esc(t.caption)+'</caption><thead><tr>'+t.columns.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+t.rows.map(r=>'<tr>'+r.map((c,i)=>{const s=String(c);return '<td class="'+(/^\+/.test(s)?'up':/^[−-]\d/.test(s)?'dn':'')+'"'+(i===0?' style="font-weight:700"':'')+'>'+esc(s)+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div>').join('');
+  $('rBody').innerHTML='<p class="lede">'+esc(a.dek)+'</p>'+tk+A.md(a.body)+tb+'<p class="smp">Written by the a54 editorial engine from sample market data. Not investment advice.</p>';
+  $('rSave').classList.toggle('on',savedStories().includes(a.slug));
+  $('rWa').href='https://wa.me/?text='+encodeURIComponent(shareText(a));
+  $('reader').classList.add('on');$('reader').setAttribute('aria-hidden','false');$('reader').scrollTop=0;setHash('story-'+a.slug);
+  $('vTime').textContent='a54 newsreader voice-over · about '+Math.max(1,Math.round(storyText(a).split(/\s+/).length/160))+' min';$('vProg').style.width='0';
+}
+$('rClose').onclick=()=>{stopVoice();$('reader').classList.remove('on');$('reader').setAttribute('aria-hidden','true');setHash(view==='home'?'':view)};
+$('rSave').onclick=()=>{if(!curArt)return;const s=savedStories();const on=!s.includes(curArt.slug);store.set('a54-saved',on?[curArt.slug,...s]:s.filter(x=>x!==curArt.slug));$('rSave').classList.toggle('on',on);toast(on?'Story saved':'Removed from saved',on?'Find it in You':'')};
+const shareText=a=>a.headline+'\n\n'+a.dek+'\n\nvia a54 · pan-African markets';
+
+/* voice-over */
+const storyText=a=>[a.headline,a.dek,a.body.replace(/[#*_>|`-]/g,' ').replace(/\s+/g,' '),'Key takeaways. '+a.takeaways.join('. ')].join('. ');
+let utt=null;
+function stopVoice(){try{speechSynthesis.cancel()}catch(e){}utt=null;$('vIcon').innerHTML='<path d="M8 5v14l11-7z"/>'}
+$('vPlay').onclick=()=>{
+  if(!('speechSynthesis' in window)){toast('Voice-over not supported in this browser');return}
+  if(utt&&speechSynthesis.speaking&&!speechSynthesis.paused){speechSynthesis.pause();$('vIcon').innerHTML='<path d="M8 5v14l11-7z"/>';return}
+  if(utt&&speechSynthesis.paused){speechSynthesis.resume();$('vIcon').innerHTML='<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';return}
+  const txt=storyText(curArt);utt=new SpeechSynthesisUtterance(txt);utt.rate=1.02;
+  const vs=speechSynthesis.getVoices();utt.voice=vs.find(v=>/en[-_](GB|ZA|NG|KE)/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null;
+  utt.onboundary=e=>{$('vProg').style.width=(e.charIndex/txt.length*100)+'%'};
+  utt.onend=()=>{$('vProg').style.width='100%';$('vIcon').innerHTML='<path d="M8 5v14l11-7z"/>';utt=null};
+  speechSynthesis.cancel();speechSynthesis.speak(utt);$('vIcon').innerHTML='<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';
+};
+/* 9:16 story image */
+function cssColor(n){return 'rgb('+getComputedStyle(de).getPropertyValue('--'+n).trim().split(/\s+/).join(',')+')'}
+function wrap(ctx,t,x,y,w,lh,max){const words=t.split(' ');let line='',n=0;for(const wd of words){const test=line?line+' '+wd:wd;if(ctx.measureText(test).width>w&&line){ctx.fillText(line,x,y+n*lh);n++;line=wd;if(n>=max-1){const rest=words.slice(words.indexOf(wd)).join(' ');let r=rest;while(ctx.measureText(r+'…').width>w&&r.length)r=r.slice(0,-1);ctx.fillText(r+(r.length<rest.length?'…':''),x,y+n*lh);return n+1}}else line=test}ctx.fillText(line,x,y+n*lh);return n+1}
+$('rShare').onclick=()=>{
+  const a=curArt;if(!a)return;const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
+  const acc=cssColor('accent'),acc2=cssColor('accent-2');
+  let g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,acc);g.addColorStop(.55,'#160f0b');g.addColorStop(1,'#060403');x.fillStyle=g;x.fillRect(0,0,1080,1920);
+  const s=series(a.id,100,8,40),mn=Math.min(...s),mx=Math.max(...s);x.beginPath();s.forEach((v,i)=>{const X=i/(s.length-1)*1080,Y=1500-(v-mn)/(mx-mn||1)*380;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=8;x.stroke();x.lineTo(1080,1920);x.lineTo(0,1920);x.closePath();x.fillStyle='rgba(255,255,255,.07)';x.fill();
+  if(LOGO_W.complete&&LOGO_W.naturalWidth)x.drawImage(LOGO_W,90,120,420,201);else{x.fillStyle='#fff';x.font='800 120px '+FONT;x.fillText('A54',90,230)}
+  x.fillStyle=acc2;x.font='800 40px '+FONT;x.fillText(a.category.toUpperCase(),90,420);
+  x.fillStyle='#fff';x.font='800 88px '+FONT;const n=wrap(x,a.headline,90,540,900,100,6);
+  x.fillStyle='rgba(255,255,255,.8)';x.font='500 44px '+FONT;wrap(x,a.dek,90,560+n*100+40,900,60,4);
+  x.font='600 52px sans-serif';x.fillText(a.countryTags.slice(0,4).map(flagOf).join('  '),90,1620);
+  x.fillStyle='rgba(255,255,255,.75)';x.font='700 38px '+FONT;x.fillText('Pan-African markets · news · tools',90,1800);
+  $('shImg').src=c.toDataURL('image/png');$('shWa').href='https://wa.me/?text='+encodeURIComponent(shareText(a));
+  $('shm').classList.add('on');$('shm').setAttribute('aria-hidden','false');
+};
+function closeShare(){$('shm').classList.remove('on');$('shm').setAttribute('aria-hidden','true')}
+$('shX').onclick=closeShare;$('shm').onclick=e=>{if(e.target===$('shm'))closeShare()};
+$('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText(curArt));toast('Story text copied')}catch(e){toast('Copy not allowed here','Select the text in the story instead')}};
+
+/* ---------- Library (markets & tools) ---------- */
+const TOOLS={
+  map:{t:'Exchange map',s:'15 exchanges · tap a dot for top and bottom 5',path:'/tools/map',cov:{map:true,hue:'var(--A)'}},
+  screener:{t:'Stock screener',s:'Filter by country, exchange, sector · watchlist',path:'/markets#screener',cov:{big:'SCRN',hue:'#3b82f6'}},
+  league:{t:'Exchange league table',s:'Levels, 24h, YTD local and USD, hours',path:'/markets',cov:{big:'JSE',hue:'#22a55e'}},
+  commodities:{t:'Commodity board',s:'8 export commodities and linked equities',path:'/markets#commodities',cov:{big:'XAU',hue:'#d4a017'}},
+  fx:{t:'FX desk',s:'African currencies vs USD',path:'/markets#fx',cov:{big:'FX',hue:'#14b8a6'}},
+  countries:{t:'54 countries',s:'Macro, policy, investor rules, brokers',path:'/countries',cov:{map:true,hue:'#a855f7',emoji:'🌍'}},
+  mortgage:{t:'Mortgage calculator',s:'Compare up to 4 countries',path:'/tools/mortgage-calculator',cov:{big:'4×',hue:'#ec4899',emoji:'🏠'}},
+  desk:{t:'Newsroom desk',s:'Generate, edit and publish stories',path:'/admin/editorial',cov:{big:'DESK',hue:'#f97316'}},
+};
+function renderLib(){
+  $('car').innerHTML=Object.entries(TOOLS).map(([k,t])=>{const sr=t.cov.map?null:series(k,100,k==='mortgage'?-12:15);return '<div class="cov" role="button" tabindex="0" data-go="tool:'+k+'">'+art({h:600,series:sr,bigS:100,bigY:150,...t.cov})+'<div class="cinfo"><span class="cat">Tool</span><h3>'+esc(t.t)+'</h3><span class="meta">'+esc(t.s)+'</span><div class="acts"><span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></div></div></div>'}).join('');
+  const pop=['nigeria','south-africa','kenya','egypt','ghana','morocco','zimbabwe','zambia','rwanda','botswana'];
+  $('pop').innerHTML=pop.map((s,i)=>{const c=A.COUNTRY_BY_SLUG.get(s);return '<button class="th" data-go="country:'+s+'"><span class="im">'+art({hue:exHue(Object.keys(SITES)[i%15]),h:400,emoji:c.flag,emoS:120,emoY:250,big:c.currency,bigS:60,bigY:80})+'<span class="rk">'+(i+1)+'</span></span><b>'+esc(c.name)+'</b><span>Rate '+(c.policyRate??'—')+'% · CPI '+c.inflation+'%</span></button>'}).join('');
+  const pol=[...A.POLICY_UPDATES].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  $('fresh').innerHTML=pol.map((p,i)=>{const c=A.COUNTRY_BY_SLUG.get(p.countrySlug);return '<button class="row" data-go="country:'+p.countrySlug+'"><span class="rim">'+art({hue:p.impact==='Positive'?'#22a55e':p.impact==='Negative'?'#ef4444':'#64748b',h:400,emoji:c?.flag,emoS:150,emoY:270})+'</span><div><b>'+esc(p.title)+(i<3?'<span class="new">NEW</span>':'')+'</b><span>'+esc(c?.name||'')+' · '+esc(p.category)+' · '+F.fmtDate(p.date)+'</span></div><span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>'}).join('');
+}
+$('pq').oninput=()=>{
+  const q=$('pq').value.trim().toLowerCase();const box=$('sres');if(!q){box.hidden=true;box.innerHTML='';return}
+  const tools=Object.entries(TOOLS).filter(([k,t])=>(t.t+' '+t.s).toLowerCase().includes(q)).map(([k,t])=>'<button class="row" data-go="tool:'+k+'"><span class="rim">'+art({h:400,...t.cov,big:t.cov.big,bigS:120,bigY:200})+'</span><div><b>'+esc(t.t)+'</b><span>Tool · '+esc(t.s)+'</span></div></button>');
+  const cs=A.COUNTRIES.filter(c=>(c.name+' '+c.currency+' '+c.capital).toLowerCase().includes(q)).slice(0,6).map(c=>'<button class="row" data-go="country:'+c.slug+'"><span class="rim">'+art({hue:'#a855f7',h:400,emoji:c.flag,emoS:150,emoY:270})+'</span><div><b>'+esc(c.name)+'</b><span>Country · '+esc(c.currency)+' · rate '+(c.policyRate??'—')+'%</span></div></button>');
+  const ss=D.stocks.filter(s=>(s.ticker+' '+s.name).toLowerCase().includes(q)).slice(0,8).map(s=>'<button class="row" data-go="stock:'+stockKey(s)+'"><span class="rim">'+art({hue:HUES[s.sector],h:400,big:s.ticker.slice(0,4),bigS:110,bigY:220})+'</span><div><b>'+esc(s.name)+'</b><span>'+esc(s.exchangeCode)+' · '+esc(s.currency)+' '+F.fmtPrice(s.price)+' · <em class="'+tone(s.change24h)+'" style="font-style:normal">'+pct(s.change24h)+'</em></span></div></button>');
+  const all=[...tools,...cs,...ss];box.hidden=false;box.innerHTML=all.join('')||'<p class="empty">Nothing matches “'+esc(q)+'”.</p>';
+};
+
+/* ---------- tools open as full pages of the app ---------- */
+function openTool(k,arg){
+  let path;
+  if(k==='country')path='/countries/'+arg;
+  else if(k==='mortgage'&&arg)path='/tools/mortgage-calculator?countries='+arg;
+  else if(k.startsWith('mortgage:'))path='/tools/mortgage-calculator?countries='+k.split(':')[1];
+  else if(TOOLS[k])path=TOOLS[k].path;else return;
+  closeOverlays();closeAll();document.querySelectorAll('.tab[data-v]').forEach(t=>t.setAttribute('aria-current','false'));view='page';
+  A.navigate(path);
+}
+async function refreshArts(){try{D.arts=await A.listArticles({status:'PUBLISHED',fresh:true});renderNews()}catch(e){}}
+function onRoute(path){
+  const home=path==='/';de.classList.toggle('home',home);
+  if(!home){closeAll();document.querySelectorAll('.tab[data-v]').forEach(t=>t.setAttribute('aria-current','false'));view='page'}
+  else if(view==='page'){setView('home')}
+}
+
+/* ---------- boot ---------- */
+async function boot(){
+  intro();
+  try{if(!localStorage.getItem('a54-watchlist'))store.set('a54-watchlist',watchlist())}catch(e){}
+  await loadData();
+  renderHome();renderNews();renderLib();renderAcct();renderPgGrid();
+  window.addEventListener('hashchange',()=>{if($('intro').classList.contains('gone'))route()});
+  setInterval(async()=>{if(live)return;await loadData();renderTick();if(view==='markets'&&!curEx)renderPgGrid()},60000);
+}
+boot();
+
+return {onRoute};
+}

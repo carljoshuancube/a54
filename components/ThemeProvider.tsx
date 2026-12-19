@@ -66,6 +66,18 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }
   }, [mode, accent, base]);
 
+  // The shell's colour picker announces changes so charts re-read their colours.
+  useEffect(() => {
+    const onTheme = (e: Event) => {
+      const t = (e as CustomEvent<Partial<{ mode: Mode; accent: AccentId; base: BaseId }>>).detail ?? {};
+      if (t.mode) setModeState(t.mode);
+      if (t.accent) setAccentState(t.accent);
+      if (t.base) setBaseState(t.base);
+    };
+    window.addEventListener("a54-theme", onTheme);
+    return () => window.removeEventListener("a54-theme", onTheme);
+  }, []);
+
   const toggleMode = useCallback(() => setModeState((m) => (m === "dark" ? "light" : "dark")), []);
 
   return (
