@@ -215,7 +215,7 @@ export const SHELL_MARKUP = String.raw`
 
 <!-- ============ story reader ============ -->
 <article class="reader" id="reader" role="dialog" aria-modal="true" aria-labelledby="rT" aria-hidden="true">
-  <div class="rhero"><div class="bgart" id="rArt"></div><div class="rhead"><span class="cat" id="rCat"></span><h3 id="rT"></h3><span class="meta" id="rMeta"></span></div></div>
+  <div class="rhero"><div class="bgart" id="rArt"></div><div class="rhead"><span class="cat" id="rCat"></span><h3 id="rT"></h3><span class="meta" id="rMeta"></span><button class="rimg" id="rImg" type="button"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="M20.5 15l-5-5L5 20.5"/></svg>Save story image</button></div></div>
   <div class="rlisten" id="rListen"><button class="pbtn" id="vPlay" aria-label="Listen to this story"><svg viewBox="0 0 24 24" id="vIcon"><path d="M8 5v14l11-7z"/></svg></button>
     <div class="vinfo"><b>Listen to this story</b><span id="vTime">a54 newsreader voice-over</span><div class="vbar"><i id="vProg"></i></div></div></div>
   <div class="rbody" id="rBody"></div>
@@ -226,10 +226,11 @@ export const SHELL_MARKUP = String.raw`
 <!-- ============ share modal + toast ============ -->
 <div class="shm" id="shm" role="dialog" aria-modal="true" aria-labelledby="shT" aria-hidden="true">
   <div class="shc">
-    <h4><span id="shT">Share to your story</span><button class="x" id="shX" aria-label="Close">×</button></h4>
-    <div class="shp"><img id="shImg" alt="Story image preview"></div>
+    <h4><span id="shT">Story image</span><button class="x" id="shX" aria-label="Close">×</button></h4>
+    <div class="shp"><img id="shImg" alt="Story image preview"><span class="shspin" aria-hidden="true"></span></div>
+    <button class="shsave" id="shSave" type="button"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>Save image</button>
     <div class="shb"><button id="shCopy">Copy text</button><a class="wa" id="shWa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp</a></div>
-    <p class="shs" id="shS">1080 × 1920 · press and hold the image to save it</p>
+    <p class="shs" id="shS">1080 × 1920 · on a phone you can also press and hold the picture</p>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

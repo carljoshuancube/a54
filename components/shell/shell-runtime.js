@@ -409,21 +409,18 @@ $('vPlay').onclick=()=>{
 /* 9:16 story image */
 function cssColor(n){return 'rgb('+getComputedStyle(de).getPropertyValue('--'+n).trim().split(/\s+/).join(',')+')'}
 function wrap(ctx,t,x,y,w,lh,max){const words=t.split(' ');let line='',n=0;for(const wd of words){const test=line?line+' '+wd:wd;if(ctx.measureText(test).width>w&&line){ctx.fillText(line,x,y+n*lh);n++;line=wd;if(n>=max-1){const rest=words.slice(words.indexOf(wd)).join(' ');let r=rest;while(ctx.measureText(r+'…').width>w&&r.length)r=r.slice(0,-1);ctx.fillText(r+(r.length<rest.length?'…':''),x,y+n*lh);return n+1}}else line=test}ctx.fillText(line,x,y+n*lh);return n+1}
-$('rShare').onclick=()=>{
-  const a=curArt;if(!a)return;const c=document.createElement('canvas');c.width=1080;c.height=1920;const x=c.getContext('2d');
-  const acc=cssColor('accent'),acc2=cssColor('accent-2');
-  let g=x.createLinearGradient(0,0,1080,1920);g.addColorStop(0,acc);g.addColorStop(.55,'#160f0b');g.addColorStop(1,'#060403');x.fillStyle=g;x.fillRect(0,0,1080,1920);
-  const s=series(a.id,100,8,40),mn=Math.min(...s),mx=Math.max(...s);x.beginPath();s.forEach((v,i)=>{const X=i/(s.length-1)*1080,Y=1500-(v-mn)/(mx-mn||1)*380;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.strokeStyle='rgba(255,255,255,.85)';x.lineWidth=8;x.stroke();x.lineTo(1080,1920);x.lineTo(0,1920);x.closePath();x.fillStyle='rgba(255,255,255,.07)';x.fill();
-  if(LOGO_W.complete&&LOGO_W.naturalWidth)x.drawImage(LOGO_W,90,120,420,201);else{x.fillStyle='#fff';x.font='800 120px '+FONT;x.fillText('A54',90,230)}
-  x.fillStyle=acc2;x.font='800 40px '+FONT;x.fillText(a.category.toUpperCase(),90,420);
-  x.fillStyle='#fff';x.font='800 88px '+FONT;const n=wrap(x,a.headline,90,540,900,100,6);
-  x.fillStyle='rgba(255,255,255,.8)';x.font='500 44px '+FONT;wrap(x,a.dek,90,560+n*100+40,900,60,4);
-  x.font='600 52px sans-serif';x.fillText(a.countryTags.slice(0,4).map(flagOf).join('  '),90,1620);
-  x.fillStyle='rgba(255,255,255,.75)';x.font='700 38px '+FONT;x.fillText('Pan-African markets · news · tools',90,1800);
-  A.track(a.slug,'SHARE');
-  $('shImg').src=c.toDataURL('image/png');$('shWa').href='https://wa.me/?text='+encodeURIComponent(shareText(a));
-  $('shm').classList.add('on');$('shm').setAttribute('aria-hidden','false');
-};
+let shCanvas=null;
+async function openStoryImage(){
+  const a=curArt;if(!a)return;
+  $('shImg').removeAttribute('src');$('shImg').alt='Making the story image…';$('shm').classList.add('on','busy');$('shm').setAttribute('aria-hidden','false');
+  $('shWa').href='https://wa.me/?text='+encodeURIComponent(shareText(a));
+  try{shCanvas=await A.storyCard(a,series(a.id,100,8,40));$('shImg').src=shCanvas.toDataURL('image/png');$('shImg').alt='Story image for '+a.headline;A.track(a.slug,'SHARE')}
+  catch(e){toast('Could not make the image','Try again')}
+  finally{$('shm').classList.remove('busy')}
+}
+$('rShare').onclick=openStoryImage;
+$('rImg').onclick=openStoryImage;
+$('shSave').onclick=async()=>{if(!shCanvas||!curArt)return;try{const r=await A.saveCanvas(shCanvas,curArt);if(r==='downloaded')toast('Image saved','Check your downloads');else if(r==='shared')toast('Done')}catch(e){toast('Could not save the image')}};
 function closeShare(){$('shm').classList.remove('on');$('shm').setAttribute('aria-hidden','true')}
 $('shX').onclick=closeShare;$('shm').onclick=e=>{if(e.target===$('shm'))closeShare()};
 $('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText(curArt));toast('Story text copied')}catch(e){toast('Copy not allowed here','Select the text in the story instead')}};

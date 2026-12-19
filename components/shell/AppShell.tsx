@@ -9,6 +9,7 @@ import * as fmt from "@/lib/format";
 import { toFxTable } from "@/lib/fx";
 import type { Article, Commodity, ExchangeView, FxQuote, Stock } from "@/lib/types";
 import { walkSeries } from "@/lib/utils";
+import { drawStoryCard, saveCanvas, storyFileName } from "@/lib/story-card";
 import { track } from "../StoryTracker";
 import { SHELL_MARKUP } from "./markup";
 import { initShell, type ShellApi } from "./shell-runtime";
@@ -65,6 +66,8 @@ export function AppShell({ initial, children }: { initial: ShellInitial; childre
         return (await res.json()).articles as Article[];
       },
       track,
+      storyCard: (a: Article, series?: number[]) => drawStoryCard({ ...a, series }),
+      saveCanvas: (c: HTMLCanvasElement, a: Article) => saveCanvas(c, storyFileName(a.slug), a.headline),
       getArticle: async (slug: string) => {
         const res = await fetch(`/api/articles/${encodeURIComponent(slug)}`, { cache: "no-store" });
         return res.ok ? ((await res.json()).article as Article) : null;

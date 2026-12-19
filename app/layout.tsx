@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, JetBrains_Mono, Manrope } from "next/font/google";
+import { Fraunces, JetBrains_Mono, Manrope, PT_Serif, Poppins } from "next/font/google";
 import { AppShell } from "@/components/shell/AppShell";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { getCommodities, getExchanges, getFx, getStocks } from "@/lib/market-data";
@@ -10,6 +10,9 @@ import "./shell.css";
 const sans = Manrope({ subsets: ["latin"], variable: "--font-sans", display: "swap", weight: ["400", "500", "600", "700", "800"] });
 const serif = Fraunces({ subsets: ["latin"], variable: "--font-serif", display: "swap", weight: ["400", "500", "600"] });
 const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+// Story-image template fonts (canvas), loaded on demand.
+const cardSans = Poppins({ subsets: ["latin"], variable: "--font-poppins", display: "swap", weight: ["400", "600"], preload: false });
+const cardSerif = PT_Serif({ subsets: ["latin"], variable: "--font-ptserif", display: "swap", weight: ["400"], preload: false });
 
 export const metadata: Metadata = {
   title: { default: "a54 — Pan-African Financial Intelligence", template: "%s · a54" },
@@ -34,7 +37,7 @@ if(location.pathname==='/')d.classList.add('home');try{if(sessionStorage.getItem
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const [exchanges, stocks, commodities, fx, articles] = await Promise.all([getExchanges(), getStocks(), getCommodities(), getFx(), listArticles({ status: "PUBLISHED" })]);
   return (
-    <html lang="en" data-accent="copper" data-base="espresso" suppressHydrationWarning className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
+    <html lang="en" data-accent="copper" data-base="espresso" suppressHydrationWarning className={`${sans.variable} ${serif.variable} ${mono.variable} ${cardSans.variable} ${cardSerif.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: bootScript }} />
       </head>

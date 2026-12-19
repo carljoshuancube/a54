@@ -604,3 +604,17 @@ html.dk.home .stage{padding-bottom:70px}
 @media (max-width:1023px){html.dk .stage>.tkr-bot{left:0;right:var(--mbar)}html.home.dk .fabslot{bottom:56px}}
 
 .tick[hidden]{display:none!important}
+
+/* story image: save button in the reader + modal */
+.rimg{justify-self:start;display:inline-flex;align-items:center;gap:8px;margin-top:12px;min-height:42px;padding:0 16px;border-radius:999px;border:0;background:#ff6b01;color:#fff;font:inherit;font-weight:800;font-size:14px;cursor:pointer;box-shadow:0 8px 24px rgb(255 107 1/.35)}
+.rimg svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.shsave{align-self:stretch;min-height:52px;border-radius:14px;border:0;background:#ff6b01;color:#fff;font:inherit;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.shsave svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.shm.busy .shsave{opacity:.5;pointer-events:none}
+.shp{position:relative}
+.shspin{display:none;position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border-radius:50%;border:3px solid rgb(255 255 255/.25);border-top-color:#ff6b01;animation:spin .8s linear infinite}
+.shm.busy .shspin{display:block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.shtip{margin:0;font-size:12px;color:var(--mute);text-align:center}
+#rArt>img,#plArt>img,.dks .bg>img,.dks .poster>img{height:100%!important;aspect-ratio:auto!important;object-fit:cover}
+.bgart{overflow:hidden}
