@@ -60,6 +60,7 @@ export const SHELL_MARKUP = String.raw`
   <button class="tab" data-v="news"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v10a2 2 0 0 1-4 0"/><path d="M7 9h7M7 13h7M7 17h4"/></svg><span class="badge" id="newsBadge" hidden></span></span>News</button>
   <button class="tab" data-v="markets"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span>Markets</button>
   <div class="dslot"><span class="halo" aria-hidden="true"></span><button class="dlogo" id="dockLogo" aria-pressed="false" aria-label="Go live: stream market prices"><span class="disc"><img src="/a54-logo-gold.png" alt=""></span><span class="dplay"><svg viewBox="0 0 24 24" class="lvIco"><path d="M8 5v14l11-7z"/></svg></span></button><button class="dklive dkonly" id="dkLive" type="button"><b id="dkLiveT">Go live</b><small id="dkLiveS">Stream market prices</small></button></div>
+  <button class="tab" data-v="fx"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg></span>FX</button>
   <button class="tab" data-v="library"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4v16M9.5 4v16M14 5l4.5 15"/></svg></span>Library</button>
   <button class="tab" data-v="you"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>You</button>
   <button class="tab" data-v="admin" id="admTab"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><circle cx="12" cy="15.5" r="1.3"/></svg><span class="badge" id="admBadge" hidden></span></span><span id="admTabT">Sign in</span></button>
@@ -159,6 +160,27 @@ export const SHELL_MARKUP = String.raw`
     <div class="sec">Name on your card</div>
     <form class="edit" id="nameForm"><input id="nameIn" maxlength="24" autocomplete="name" aria-label="Name on your card"><button>Save</button></form>
     <p class="note">Sample portfolio for testing. Holdings, watchlist and saved items stay in this browser only.</p>
+  </div>
+</section>
+
+<!-- ============ Exchange rates ============ -->
+<section class="drawer" id="fxd" role="dialog" aria-modal="true" aria-labelledby="fxT" aria-hidden="true">
+  <div class="lhead"><span class="grab"></span><h2 id="fxT">Exchange rates<small id="fxS">US dollar against Africa's currencies</small></h2><button class="x" id="closeF" aria-label="Close">×</button></div>
+  <div class="dbody">
+    <div class="fxconv" aria-label="Currency converter">
+      <div class="fxside"><label for="fxAmt">You have</label><div class="fxin"><input id="fxAmt" inputmode="decimal" value="100" aria-label="Amount"><span class="fxcur" id="fxFromC">🇺🇸 USD</span></div></div>
+      <button class="fxswap" id="fxSwap" type="button" aria-label="Swap currencies"><svg viewBox="0 0 24 24"><path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/></svg></button>
+      <div class="fxside"><label for="fxCur">You get</label><div class="fxin"><b id="fxOut">0</b><select id="fxCur" aria-label="Currency"></select></div></div>
+      <p class="fxrate" id="fxRate"></p>
+    </div>
+    <div class="fxhi" id="fxHi"></div>
+    <div class="fxtools">
+      <label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="fxQ" type="search" placeholder="Search currency or country" aria-label="Search currencies"></label>
+      <div class="seg three" id="fxSort" role="group" aria-label="Sort"><button data-s="az" aria-pressed="true">A–Z</button><button data-s="up">Strongest</button><button data-s="dn">Weakest</button></div>
+    </div>
+    <div class="fxhead"><span>Currency</span><span>1 USD buys</span><span>Today · This year</span></div>
+    <div class="fxlist" id="fxList"></div>
+    <p class="note" id="fxNote">Rates per 1 US dollar. "This year" shows how the currency has moved against the dollar since 1 January. Not for trading.</p>
   </div>
 </section>
 
