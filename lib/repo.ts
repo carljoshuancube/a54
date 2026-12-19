@@ -89,12 +89,14 @@ export const getInvestmentRules = (slug: string) =>
 export const getPolicyUpdates = (slug?: string) =>
   tryDb<PolicyUpdate[]>(async () => {
     const rows = await prisma!.policyUpdate.findMany({ where: slug ? { country: { slug } } : undefined, include: { country: true }, orderBy: { date: "desc" }, take: 40 });
+    if (!rows.length) return POLICY_UPDATES.filter((p) => !slug || p.countrySlug === slug).sort((a, b) => b.date.localeCompare(a.date));
     return rows.map((p) => ({ id: p.id, countrySlug: p.country.slug, date: p.date.toISOString().slice(0, 10), category: p.category as PolicyCategory, title: p.title, summary: p.summary, impact: (p.impact.charAt(0) + p.impact.slice(1).toLowerCase()) as PolicyUpdate["impact"] }));
   }, () => POLICY_UPDATES.filter((p) => !slug || p.countrySlug === slug).sort((a, b) => b.date.localeCompare(a.date)));
 
 export const getBrokers = (slug: string) =>
   tryDb<Broker[]>(async () => {
     const rows = await prisma!.broker.findMany({ where: { country: { slug } }, orderBy: { name: "asc" } });
+    if (!rows.length) return BROKERS.filter((b) => b.countrySlug === slug);
     return rows.map((b) => ({ id: b.id, countrySlug: slug, name: b.name, type: b.type as Broker["type"], regulator: b.regulator, minDepositUsd: Number(b.minDepositUsd), feeStructure: b.feeStructure, assetClasses: b.assetClasses, diasporaFriendly: b.diasporaFriendly, onboardingUrl: b.onboardingUrl }));
   }, () => BROKERS.filter((b) => b.countrySlug === slug));
 
@@ -174,8 +176,22 @@ export interface ArticleQuery {
 
 const sortArticles = (list: Article[]) => [...list].sort((a, b) => (b.publishedAt ?? b.updatedAt).localeCompare(a.publishedAt ?? a.updatedAt));
 
+/** First run against an empty database: store the four sample articles once. */
+let seededArticles = false;
+async function ensureSeedArticles() {
+  if (seededArticles || !prisma) return;
+  seededArticles = true;
+  if ((await prisma.article.count()) > 0) return;
+  for (const a of await buildSeedArticles()) {
+    await prisma.article.create({
+      data: { slug: a.slug, headline: a.headline, dek: a.dek, category: a.category, countryTags: a.countryTags, sectorTags: a.sectorTags, tickers: a.tickers, body: a.body, tables: a.tables as unknown as Prisma.InputJsonValue, takeaways: a.takeaways, readingMinutes: a.readingMinutes, status: "PUBLISHED", source: a.source, author: a.author, publishedAt: new Date(a.publishedAt!) },
+    });
+  }
+}
+
 export const listArticles = (q: ArticleQuery = {}) =>
   tryDb(async () => {
+    await ensureSeedArticles();
     const rows = await prisma!.article.findMany({
       where: {
         status: q.status,
