@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "schedules": {
+    "tiktok-daily": {
+      "schedule": "0 5 * * *",
+      "timezone": "Africa/Lusaka",
+      "path": "/api/videos/refresh",
+      "requestMethod": "GET"
+    }
+  }
+}

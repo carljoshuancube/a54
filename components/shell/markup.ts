@@ -112,6 +112,10 @@ export const SHELL_MARKUP = String.raw`
     <div class="carw"><button class="arr l" id="carL" aria-label="Previous">‹</button><div class="car" id="car" tabindex="0" aria-label="Tools"></div><button class="arr r" id="carR" aria-label="Next">›</button></div>
     <label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="pq" type="search" placeholder="Search stocks, countries, tools" aria-label="Search the library"></label>
     <div id="sres" class="rows" hidden></div>
+    <div id="tkSec" hidden>
+      <div class="sec"><span class="tklogo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3a7 7 0 0 1-3.9-1.2v6.1A5.9 5.9 0 1 1 10.7 9v3.1a2.8 2.8 0 1 0 2 2.7V3z"/></svg></span>Africa business on TikTok <small id="tkDay">Today · 10 videos</small></div>
+      <div class="carw"><button class="arr l" id="vcarL" aria-label="Previous videos">‹</button><div class="car vcar" id="vcar" tabindex="0" aria-label="TikTok videos"></div><button class="arr r" id="vcarR" aria-label="More videos">›</button></div>
+    </div>
     <div class="sec">Most viewed countries <small>Investor profiles</small></div>
     <div class="pop" id="pop"></div>
     <div class="sec">Latest policy moves <small>Central banks &amp; governments</small></div>
@@ -184,6 +188,18 @@ export const SHELL_MARKUP = String.raw`
     </div>
   </div>
 </section>
+
+<!-- ============ TikTok video player (full screen) ============ -->
+<div class="tkv" id="tkv" role="dialog" aria-modal="true" aria-label="TikTok video" aria-hidden="true">
+  <div class="tkvtop">
+    <button class="tkvb" id="tkvX" aria-label="Close video"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="tkvwho"><b id="tkvA"></b><span id="tkvN"></span></div>
+    <a class="tkvb tkvopen" id="tkvOpen" href="https://www.tiktok.com" target="_blank" rel="noopener">Open in TikTok</a>
+  </div>
+  <div class="tkvframe" id="tkvFrame"></div>
+  <button class="tkvnav up" id="tkvPrev" aria-label="Previous video"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+  <button class="tkvnav dn" id="tkvNext" aria-label="Next video"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+</div>
 
 <!-- ============ stock player ============ -->
 <div class="player" id="player" role="dialog" aria-modal="true" aria-labelledby="plT" aria-hidden="true">

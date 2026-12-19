@@ -256,3 +256,23 @@ model StoryEvent {
   @@index([articleId, type])
   @@index([createdAt])
 }
+
+/// TikTok business-news videos for the Library carousel: 10 picked per day.
+model TikTokVideo {
+  id          String   @id
+  url         String
+  author      String
+  authorName  String
+  caption     String
+  coverUrl    String?
+  durationSec Int?
+  plays       Int      @default(0)
+  postedAt    DateTime
+  /// The day (Africa/Lusaka) this video was picked for
+  day         String
+  rank        Int
+  query       String?
+  createdAt   DateTime @default(now())
+
+  @@index([day, rank])
+}
