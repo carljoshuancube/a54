@@ -7,7 +7,14 @@ export function Delta({ value, digits = 2, className, icon = true }: { value: nu
   const Icon = value > 0 ? ArrowUpRight : value < 0 ? ArrowDownRight : Minus;
   return (
     <span className={cn("inline-flex items-center gap-0.5 tabular-nums font-medium", value > 0 ? "text-up" : value < 0 ? "text-down" : "text-muted", className)}>
-      {icon && <Icon className="h-3.5 w-3.5" />}
+      {icon &&
+        (value > 0 ? (
+          <span className="bcn" aria-hidden="true">
+            <Icon className="h-3.5 w-3.5" />
+          </span>
+        ) : (
+          <Icon className="h-3.5 w-3.5" />
+        ))}
       {fmtPct(value, digits)}
     </span>
   );
