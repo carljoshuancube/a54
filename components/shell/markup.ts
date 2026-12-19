@@ -54,22 +54,41 @@ export const SHELL_MARKUP = String.raw`
 
 <!-- ============ dock ============ -->
 <div class="dslot fabslot" id="fab"><span class="halo" aria-hidden="true"></span><button class="dlogo" id="fabLogo" aria-pressed="false" aria-label="Go live: stream market prices"><span class="disc"><img src="/a54-logo-gold.png" alt=""></span><span class="dplay"><svg viewBox="0 0 24 24" class="lvIco"><path d="M8 5v14l11-7z"/></svg></span></button></div>
-<nav class="dock" aria-label="Main">
-  <div class="dkbrand dkonly"><span class="bdisc"><span class="disc"><img src="/a54-logo-gold.png" alt=""></span></span><div><b>a54</b><span>Pan-African markets terminal</span></div></div>
-  <button class="tab" data-v="home" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span>Home</button>
-  <button class="tab" data-v="news"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v10a2 2 0 0 1-4 0"/><path d="M7 9h7M7 13h7M7 17h4"/></svg><span class="badge" id="newsBadge" hidden></span></span>News</button>
-  <button class="tab" data-v="markets"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span>Markets</button>
-  <div class="dslot"><span class="halo" aria-hidden="true"></span><button class="dlogo" id="dockLogo" aria-pressed="false" aria-label="Go live: stream market prices"><span class="disc"><img src="/a54-logo-gold.png" alt=""></span><span class="dplay"><svg viewBox="0 0 24 24" class="lvIco"><path d="M8 5v14l11-7z"/></svg></span></button><button class="dklive dkonly" id="dkLive" type="button"><b id="dkLiveT">Go live</b><small id="dkLiveS">Stream market prices</small></button></div>
-  <button class="tab" data-v="fx"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg></span>FX</button>
-  <button class="tab" data-v="library"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4v16M9.5 4v16M14 5l4.5 15"/></svg></span>Library</button>
-  <button class="tab" data-v="you"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>You</button>
-  <button class="tab" data-v="admin" id="admTab"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><circle cx="12" cy="15.5" r="1.3"/></svg><span class="badge" id="admBadge" hidden></span></span><span id="admTabT">Sign in</span></button>
-  <div class="dkfoot dkonly">
-    <button class="dkacct" id="dkAcct" type="button"><span class="dkav" id="dkAv">GI</span><span><b id="dkAccT">Guest investor</b><small id="dkAccS">Portfolio · watchlist</small></span></button>
-    <div class="dkrow2"><button class="dkpal" id="dkPal" type="button" aria-label="Colours" title="Colours"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 1 0 0 20c1 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A5.4 5.4 0 0 0 22 11c0-5-4.5-9-10-9z"/></svg></button>
-    <button class="dkpin" id="dkPin" type="button" aria-expanded="false" aria-label="Keep menu open"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span id="dkPinT">Keep menu open</span></button></div>
+<nav class="gsb" id="gsb" aria-label="Main">
+  <div class="ghead">
+    <button class="glogo" id="dockLogo" aria-pressed="false" aria-label="Go live: stream market prices"><span class="disc"><img src="/a54-logo-gold.png" alt=""></span></button>
+    <div class="gbrand"><b>a54</b><span>Pan-African markets</span></div>
+    <button class="gexp" id="dkPin" type="button" aria-expanded="false" aria-label="Expand menu"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg><span id="dkPinT" hidden>Expand menu</span></button>
+  </div>
+  <div class="gscroll">
+    <label class="gsearch" data-tip="Search"><button type="button" class="gsico" id="gsBtn" aria-label="Search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><input id="gsQ" type="search" placeholder="Search markets…" aria-label="Search stocks, countries and tools" autocomplete="off"><kbd>⌘K</kbd></label>
+    <p class="gsec">Main</p>
+    <button class="tab gi" data-v="home" data-tip="Home" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="gl">Home</span></button>
+    <button class="tab gi" data-v="news" data-tip="News"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v10a2 2 0 0 1-4 0"/><path d="M7 9h7M7 13h7M7 17h4"/></svg><span class="badge" id="newsBadge" hidden></span></span><span class="gl">News</span></button>
+    <button class="tab gi" data-v="markets" data-tip="Markets"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span><span class="gl">Markets</span></button>
+    <button class="tab gi" data-v="fx" data-tip="FX"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg></span><span class="gl">Exchange rates</span></button>
+    <p class="gsec">Workspace</p>
+    <button class="tab gi" data-v="library" data-tip="Library"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4v16M9.5 4v16M14 5l4.5 15"/></svg></span><span class="gl">Library</span></button>
+    <div class="ggrp" id="gTools">
+      <button class="gi gtog" type="button" id="gToolsBtn" aria-expanded="false" data-tip="Tools"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></svg></span><span class="gl">Tools</span><svg class="gcar" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <div class="gkids" id="gKids">
+        <button type="button" data-go="tool:screener"><i style="background:#3b82f6"></i>Stock screener</button>
+        <button type="button" data-go="tool:map"><i style="background:#22c55e"></i>Africa map</button>
+        <button type="button" data-go="tool:countries"><i style="background:#a855f7"></i>54 countries</button>
+        <button type="button" data-go="tool:mortgage"><i style="background:#ec4899"></i>Mortgage calculator</button>
+      </div>
+    </div>
+    <button class="tab gi" data-v="you" data-tip="You"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="gl">Watchlist &amp; portfolio</span></button>
+    <button class="gi glive" type="button" id="dkLive" data-tip="Go live"><span class="ic"><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span class="gdot" aria-hidden="true"></span></span><span class="gl"><b id="dkLiveT">Go live</b><small id="dkLiveS">Stream market prices</small></span></button>
+    <button class="tab gi" data-v="admin" data-tip="Back end" id="admTab"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><circle cx="12" cy="15.5" r="1.3"/></svg><span class="badge" id="admBadge" hidden></span></span><span class="gl"><span id="admTabT">Sign in</span></span></button>
+  </div>
+  <div class="gfoot">
+    <button class="gi" type="button" id="dkPal" data-tip="Colours"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 1 0 0 20c1 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A5.4 5.4 0 0 0 22 11c0-5-4.5-9-10-9z"/></svg></span><span class="gl">Colours</span></button>
+    <button class="gi gnight" type="button" id="gNight" role="switch" aria-checked="true" data-tip="Night mode"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span class="gl">Night mode</span><span class="gsw" aria-hidden="true"></span></button>
+    <button class="gacct" id="dkAcct" type="button" data-tip="Your portfolio"><span class="dkav" id="dkAv">GI</span><span class="gl"><b id="dkAccT">Guest investor</b><small id="dkAccS">Portfolio · watchlist</small></span></button>
   </div>
 </nav>
+<div class="gscrim" id="gScrim" aria-hidden="true"></div>
 
 <!-- ============ theme popover ============ -->
 <div class="tpop" id="tpop" role="dialog" aria-label="Colours" hidden>
