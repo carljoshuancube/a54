@@ -113,7 +113,7 @@ export const SHELL_MARKUP = String.raw`
     <label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="pq" type="search" placeholder="Search stocks, countries, tools" aria-label="Search the library"></label>
     <div id="sres" class="rows" hidden></div>
     <div id="tkSec" hidden>
-      <div class="sec"><span class="tklogo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3a7 7 0 0 1-3.9-1.2v6.1A5.9 5.9 0 1 1 10.7 9v3.1a2.8 2.8 0 1 0 2 2.7V3z"/></svg></span>Africa business on TikTok <small id="tkDay">Today's 10 videos</small></div>
+      <div class="sec"><span class="tklogo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3a7 7 0 0 1-3.9-1.2v6.1A5.9 5.9 0 1 1 10.7 9v3.1a2.8 2.8 0 1 0 2 2.7V3z"/></svg></span>Africa business on TikTok <small id="tkDay">Today · 10 videos</small></div>
       <div class="carw"><button class="arr l" id="vcarL" aria-label="Previous videos">‹</button><div class="car vcar" id="vcar" tabindex="0" aria-label="TikTok videos"></div><button class="arr r" id="vcarR" aria-label="More videos">›</button></div>
     </div>
     <div class="sec">Most viewed countries <small>Investor profiles</small></div>

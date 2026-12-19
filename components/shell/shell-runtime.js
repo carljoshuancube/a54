@@ -452,8 +452,8 @@ async function loadVideos(){
   try{const r=await fetch('/api/videos');const j=await r.json();vids=j.videos||[];
     if(!vids.length){$('tkSec').hidden=true;return}
     const today=j.day===new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lusaka'}).format(new Date());
-    $('tkDay').textContent=(today?"Today's ":'Latest ')+vids.length+' videos'+(today?'':' · '+F.fmtDate(j.day+'T12:00:00Z',{day:'2-digit',month:'short'}));
-    $('vcar').innerHTML=vids.map((v,i)=>'<button class="vt" data-vid="'+i+'" aria-label="Play: '+esc(v.caption.slice(0,80))+'"><img src="/api/videos/cover/'+esc(v.id)+'" alt="" loading="lazy" onerror="this.style.opacity=0"><span class="vtp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>'+(v.durationSec?'<span class="vtd">'+dur(v.durationSec)+'</span>':'')+'<span class="vti"><b>@'+esc(v.author)+'</b><span>'+esc(v.caption.replace(/#\S+/g,'').trim()||'Watch on TikTok')+'</span><small>▶ '+compact(v.plays)+' views</small></span></button>').join('');
+    $('tkDay').textContent=(today?'Today · ':'Latest · ')+vids.length+' videos'+(today?'':' · '+F.fmtDate(j.day+'T12:00:00Z',{day:'2-digit',month:'short'}));
+    $('vcar').innerHTML=vids.map((v,i)=>'<button class="vt" data-vid="'+i+'" aria-label="Play: '+esc(v.caption.slice(0,80))+'"><img src="/api/videos/cover/'+esc(v.id)+'" alt="" loading="lazy" onerror="this.style.opacity=0"><span class="vtp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>'+(v.durationSec?'<span class="vtd">'+dur(v.durationSec)+'</span>':'')+'<span class="vti"><b>@'+esc(v.author)+'</b><span>'+esc(v.caption.replace(/#[A-Za-z_]\S*/g,'').trim()||'Watch on TikTok')+'</span><small>▶ '+compact(v.plays)+' views</small></span></button>').join('');
     $('tkSec').hidden=false;
   }catch(e){$('tkSec').hidden=true}finally{vidsLoading=false}
 }
