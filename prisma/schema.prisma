@@ -36,8 +36,16 @@ enum ArticleStatus {
 
 enum ArticleSource {
   AI
+  GEMINI
   ENGINE
   EDITOR
+}
+
+enum StoryEventType {
+  VIEW
+  READ
+  SHARE
+  LISTEN
 }
 
 enum PolicyImpact {
@@ -220,10 +228,31 @@ model Article {
   status         ArticleStatus @default(DRAFT)
   source         ArticleSource @default(ENGINE)
   author         String
+  coverImage     String?
+  audioUrl       String?
+  featured       Boolean       @default(false)
+  /// Set in the future with status PUBLISHED = scheduled
   publishedAt    DateTime?
   createdAt      DateTime      @default(now())
   updatedAt      DateTime      @updatedAt
+  events         StoryEvent[]
 
   @@index([status, publishedAt])
   @@index([category])
+}
+
+/// One reader interaction with a story (analytics).
+model StoryEvent {
+  id        String         @id @default(cuid())
+  articleId String
+  article   Article        @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  type      StoryEventType
+  country   String?
+  device    String?
+  referrer  String?
+  visitor   String?
+  createdAt DateTime       @default(now())
+
+  @@index([articleId, type])
+  @@index([createdAt])
 }

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { isAdminRequest } from "@/lib/auth";
 import { listArticles, saveNewArticle } from "@/lib/repo";
 import { ARTICLE_CATEGORIES, type Article, type ArticleCategory } from "@/lib/types";
 import { readingMinutes, slugify, uid } from "@/lib/utils";
@@ -8,8 +9,11 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   const status = sp.get("status");
+  // Visitors only ever see live stories; drafts and scheduled stories need an editor sign-in.
+  const editor = sp.get("status") !== "PUBLISHED" && isAdminRequest(req.headers);
   const articles = await listArticles({
-    status: status === "DRAFT" || status === "PUBLISHED" ? status : undefined,
+    status: editor ? (status === "DRAFT" || status === "PUBLISHED" ? status : undefined) : "PUBLISHED",
+    liveOnly: !editor,
     category: sp.get("category") ?? undefined,
     country: sp.get("country") ?? undefined,
     sector: sp.get("sector") ?? undefined,
@@ -41,6 +45,9 @@ export async function POST(req: NextRequest) {
     status: "DRAFT",
     source: "EDITOR",
     author: b.author?.trim() || "a54 Editorial",
+    coverImage: b.coverImage ?? null,
+    audioUrl: b.audioUrl ?? null,
+    featured: Boolean(b.featured),
     publishedAt: null,
     createdAt: now,
     updatedAt: now,

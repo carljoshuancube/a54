@@ -128,3 +128,14 @@ curl -X POST localhost:3000/api/market -H 'content-type: application/json' \
 The seed figures are **indicative baselines**: policy rates, inflation, FX, index levels, prices, broker fees, mortgage rates and duties. They are there so every screen works out of the box. The policy feed is illustrative. Investment rules marked *Country-verified* cover 14 major markets. The other 40 countries use regional-bloc defaults and say so on their page. Before using any of it for real decisions, check it against the regulator, the central bank or a lender. Nothing in a54 is investment advice.
 
 If you deploy without a database on serverless hosting, articles are kept in memory, so each instance holds its own copy. Connect PostgreSQL for a persistent newsroom.
+
+## Newsroom back end
+
+`/admin/editorial` (Basic Auth: `ADMIN_USER` / `ADMIN_PASSWORD`)
+
+- **Write with Gemini** — describe a story; Gemini drafts it (optionally checking facts with Google Search and/or using a54 market data). Needs `GEMINI_API_KEY`.
+- **Market data engine** — data-led drafts with tables (Claude narrative when `ANTHROPIC_API_KEY` is set).
+- **Story editor** — cover image, inline images, audio version, byline, category, featured flag, publish now or schedule.
+- **Media uploads** — straight to Vercel Blob (`BLOB_READ_WRITE_TOKEN`), images and audio up to 60 MB.
+
+`/admin/analytics` — views, unique readers, full reads, shares and listens per story; daily chart; countries (Vercel geo), devices and referrers. Events are recorded by `/api/track` into the `StoryEvent` table; bots are ignored and views/reads count once per reader per visit.

@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.1.0",
+    "@vercel/blob": ">=1.0.0",
     "clsx": "^2.1.1",
     "lucide-react": "^0.468.0",
     "marked": "^15.0.4",

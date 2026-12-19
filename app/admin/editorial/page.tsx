@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
+import { AdminNav } from "@/components/AdminNav";
 import { EditorialDesk } from "@/components/EditorialDesk";
 import { PageHeader } from "@/components/ui";
+import { getStoryTotals } from "@/lib/analytics";
+import { geminiEnabled } from "@/lib/gemini";
 import { getCommodities } from "@/lib/market-data";
 import { getCountries, listArticles } from "@/lib/repo";
 
@@ -8,15 +11,22 @@ export const metadata: Metadata = { title: "Editorial desk", robots: { index: fa
 export const dynamic = "force-dynamic";
 
 export default async function EditorialPage() {
-  const [articles, countries, commodities] = await Promise.all([listArticles({ limit: 200 }), getCountries(), getCommodities()]);
-  const aiEnabled = Boolean(process.env.ANTHROPIC_API_KEY);
+  const [articles, countries, commodities, stats] = await Promise.all([listArticles({ limit: 300 }), getCountries(), getCommodities(), getStoryTotals()]);
   return (
     <>
-      <PageHeader kicker="Module B · CMS" title="Editorial review queue">
-        Trigger AI drafts from live market snapshots, edit in markdown and publish to the newsroom.{" "}
-        {aiEnabled ? "Claude narrative generation is on." : "Running on the built-in editorial engine — add ANTHROPIC_API_KEY for Claude-written narrative."}
+      <PageHeader kicker="a54 back end" title="Newsroom">
+        Write stories yourself or with Gemini, add cover images and audio, then publish now or schedule them.
       </PageHeader>
-      <EditorialDesk initial={articles} countries={countries} commodities={commodities} />
+      <AdminNav active="desk" />
+      <EditorialDesk
+        initial={articles}
+        countries={countries}
+        commodities={commodities}
+        stats={stats}
+        geminiOn={geminiEnabled()}
+        claudeOn={Boolean(process.env.ANTHROPIC_API_KEY)}
+        uploadsOn={Boolean(process.env.BLOB_READ_WRITE_TOKEN)}
+      />
     </>
   );
 }

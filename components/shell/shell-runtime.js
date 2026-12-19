@@ -20,7 +20,7 @@ const px=lo=>(lo+20)*10,py=la=>(38-la)*10;
 const pth=pts=>'M'+pts.map(([a,b])=>px(a).toFixed(1)+','+py(b).toFixed(1)).join('L')+'Z';
 
 /* ---------- generated art (no photos) ---------- */
-const HUES={Banking:'#3b82f6',Telecoms:'#a855f7',Mining:'#d4a017',Agriculture:'#22a55e',Energy:'#f97316','Consumer Goods':'#ec4899','Market Wrap':'var(--A)',Commodities:'#d4a017','Policy & Macro':'#3b82f6','Cross-Border Guide':'#14b8a6'};
+const HUES={Banking:'#3b82f6',Telecoms:'#a855f7',Mining:'#d4a017',Agriculture:'#22a55e',Energy:'#f97316','Consumer Goods':'#ec4899','Market Wrap':'var(--A)',Commodities:'#d4a017','Policy & Macro':'#3b82f6','Cross-Border Guide':'#14b8a6','Company News':'#a855f7',Features:'#ec4899'};
 let artN=0;
 function art(o){
   const id='g'+(++artN),hue=o.hue||'var(--A)',W=400,H=o.h||500,s=o.series||[];
@@ -88,14 +88,16 @@ function buildSlides(){
   const cap=D.ex.reduce((s,e)=>s+e.marketCapUsdBn,0),wy=D.ex.reduce((s,e)=>s+e.ytdUsd*e.marketCapUsdBn,0)/cap;
   slides=[
     {k:'Market pulse',t:'African markets are '+(wy>=0?'up ':'down ')+F.fmtNumber(Math.abs(wy),1)+'% this year in dollars',p:D.ex.filter(e=>e.change24h>0).length+' of '+D.ex.length+' exchanges higher today · combined cap $'+(cap/1000).toFixed(2)+'tn',hue:'var(--A)',art:{series:series('a54-composite',1000*(1+wy/100),wy*1.1,60),map:true},btn:['Open exchange map','tool:map']},
-    ...D.arts.slice(0,3).map(a=>({k:a.category,t:a.headline,p:a.dek,hue:HUES[a.category],art:{series:series(a.id,100,8),emoji:a.countryTags.slice(0,3).map(flagOf).join(' ')},btn:['Read story','story:'+a.slug]})),
+    ...D.arts.slice(0,3).map(a=>({k:a.category,t:a.headline,p:a.dek,hue:HUES[a.category],img:a.coverImage,feat:a.featured,art:{series:series(a.id,100,8),emoji:a.countryTags.slice(0,3).map(flagOf).join(' ')},btn:['Read story','story:'+a.slug]})),
     {k:'Top gainer',t:g.name+' '+(g.change24h>=0?'jumps ':'slips ')+F.fmtNumber(Math.abs(g.change24h))+'%',p:g.exchangeCode+' · '+g.sector+' · '+g.currency+' '+F.fmtPrice(g.price),hue:HUES[g.sector],art:{series:series(g.ticker,g.price,g.ytd),big:g.ticker},btn:['View stock','stock:'+stockKey(g)]},
     {k:'Commodities',t:c.name+' '+(c.change24h>=0?'rises ':'falls ')+F.fmtNumber(Math.abs(c.change24h))+'% to '+F.fmtPrice(c.price),p:c.note,hue:'#d4a017',art:{series:c.history,big:c.symbol},btn:['Commodity board','tool:commodities']},
   ];
 }
+const imgTag=(src,h)=>'<img src="'+esc(src)+'" alt="" style="display:block;width:100%;height:100%;min-height:'+h+'px;object-fit:cover">';
 function renderHome(){
   buildSlides();
-  $('dkSlides').innerHTML=slides.map((s,i)=>'<div class="dks'+(i===si?' on':'')+'"><div class="bg">'+art({hue:s.hue,h:560,...s.art,big:s.art.big})+'</div><div class="poster">'+art({hue:s.hue,h:300,series:s.art.series,big:s.art.big,bigS:70,bigY:90,emoji:s.art.emoji})+'</div></div>').join('');
+  const fi=slides.findIndex(x=>x.feat);if(fi>0)slides.unshift(...slides.splice(fi,1));
+  $('dkSlides').innerHTML=slides.map((s,i)=>'<div class="dks'+(i===si?' on':'')+'"><div class="bg">'+(s.img?imgTag(s.img,560):art({hue:s.hue,h:560,...s.art,big:s.art.big}))+'</div><div class="poster">'+(s.img?imgTag(s.img,300):art({hue:s.hue,h:300,series:s.art.series,big:s.art.big,bigS:70,bigY:90,emoji:s.art.emoji}))+'</div></div>').join('');
   $('dkPips').innerHTML=slides.map((s,i)=>'<button type="button" aria-label="Slide '+(i+1)+'" aria-current="'+(i===si)+'"></button>').join('');
   showSlide(si);
   $('dkNews').innerHTML=D.arts.slice(0,4).map(a=>'<button class="dkcard" data-go="story:'+esc(a.slug)+'"><span class="im">'+art({hue:HUES[a.category],h:250,series:series(a.id,100,6),emoji:a.countryTags.slice(0,3).map(flagOf).join(' '),emoS:34,emoY:50})+'<span class="tagc">'+esc(a.category)+'</span></span><b>'+esc(a.headline)+'</b><small>'+a.readingMinutes+' min read</small></button>').join('');
@@ -291,11 +293,11 @@ $('nameForm').onsubmit=e=>{e.preventDefault();const y=you();y.name=$('nameIn').v
 $('youReset').onclick=()=>{store.set('a54-you',SAMPLE);renderYou();renderAcct();toast('Sample portfolio restored')};
 
 /* ---------- News ---------- */
-function newsArt(a,h,big){return art({hue:HUES[a.category],h,series:series(a.id,100,a.category==='Commodities'?-6:8),emoji:a.countryTags.slice(0,3).map(flagOf).join(' '),emoS:h>500?60:34,emoY:h>500?90:50,big})}
+function newsArt(a,h,big){if(a.coverImage)return '<img class="cvimg" src="'+esc(a.coverImage)+'" alt="" loading="lazy" style="display:block;width:100%;aspect-ratio:400/'+h+';object-fit:cover">';return art({hue:HUES[a.category],h,series:series(a.id,100,a.category==='Commodities'?-6:8),emoji:a.countryTags.slice(0,3).map(flagOf).join(' '),emoS:h>500?60:34,emoY:h>500?90:50,big})}
 function renderNews(){
   const arts=D.arts;
   $('ncar').innerHTML=arts.slice(0,6).map(a=>'<div class="cov" role="button" tabindex="0" data-go="story:'+esc(a.slug)+'">'+newsArt(a,600)+'<div class="cinfo"><span class="cat">'+esc(a.category)+'</span><h3>'+esc(a.headline)+'</h3><span class="meta">'+F.fmtDate(a.publishedAt||a.updatedAt,{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+a.readingMinutes+' min read</span><div class="acts"><span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></div></div></div>').join('')||'<p class="empty">No stories published yet. Open the Newsroom desk to write one.</p>';
-  const cats=['Market Wrap','Commodities','Policy & Macro','Cross-Border Guide'];
+  const cats=[...new Set(arts.map(a=>a.category))];
   $('nsecs').innerHTML=cats.map(c=>{const l=arts.filter(a=>a.category===c);if(!l.length)return '';return '<div class="sec">'+esc(c)+' <small>'+l.length+' '+(l.length>1?'stories':'story')+'</small></div><div class="nsec">'+l.map(a=>'<button class="nth" data-go="story:'+esc(a.slug)+'"><span class="im">'+newsArt(a,270)+'</span><b>'+esc(a.headline)+'</b><span>'+a.readingMinutes+' min · '+a.countryTags.slice(0,3).map(flagOf).join(' ')+'</span></button>').join('')+'</div>'}).join('');
   const nb=$('newsBadge');nb.hidden=!arts.length;nb.textContent=String(Math.min(9,arts.length));
 }
@@ -314,21 +316,38 @@ async function openStory(slug){
   $('rMeta').textContent=F.fmtDate(a.publishedAt||a.updatedAt,{day:'2-digit',month:'short',year:'numeric'})+' · '+a.readingMinutes+' min read · '+a.author;
   const tk=a.takeaways.length?'<div class="tk"><b>Key investor takeaways</b><ul>'+a.takeaways.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul></div>':'';
   const tb=a.tables.map(t=>'<div class="tbl"><table><caption>'+esc(t.caption)+'</caption><thead><tr>'+t.columns.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr></thead><tbody>'+t.rows.map(r=>'<tr>'+r.map((c,i)=>{const s=String(c);return '<td class="'+(/^\+/.test(s)?'up':/^[−-]\d/.test(s)?'dn':'')+'"'+(i===0?' style="font-weight:700"':'')+'>'+esc(s)+'</td>'}).join('')+'</tr>').join('')+'</tbody></table></div>').join('');
-  $('rBody').innerHTML='<p class="lede">'+esc(a.dek)+'</p>'+tk+A.md(a.body)+tb+'<p class="smp">Written by the a54 editorial engine from sample market data. Not investment advice.</p>';
+  $('rBody').innerHTML='<p class="lede">'+esc(a.dek)+'</p>'+tk+A.md(a.body)+tb+'<p class="smp">'+(a.source==='EDITOR'?'Written by a54 editors.':a.source==='ENGINE'?'Written by the a54 editorial engine from market data.':'Drafted with AI and reviewed by a54 editors.')+' Not investment advice.</p>';
   $('rSave').classList.toggle('on',savedStories().includes(a.slug));
   $('rWa').href='https://wa.me/?text='+encodeURIComponent(shareText(a));
   $('reader').classList.add('on');$('reader').setAttribute('aria-hidden','false');$('reader').scrollTop=0;setHash('story-'+a.slug);
-  $('vTime').textContent='a54 newsreader voice-over · about '+Math.max(1,Math.round(storyText(a).split(/\s+/).length/160))+' min';$('vProg').style.width='0';
+  $('vTime').textContent=a.audioUrl?'Listen to this story':'a54 newsreader voice-over · about '+Math.max(1,Math.round(storyText(a).split(/\s+/).length/160))+' min';$('vProg').style.width='0';
+  A.track(a.slug,'VIEW');readArm(a.slug);
 }
-$('rClose').onclick=()=>{stopVoice();$('reader').classList.remove('on');$('reader').setAttribute('aria-hidden','true');setHash(view==='home'?'':view)};
+/* analytics: a read = 20s open or 60% scrolled */
+let readT=null;
+function readArm(slug){clearTimeout(readT);let done=false;const fire=()=>{if(done)return;done=true;clearTimeout(readT);A.track(slug,'READ')};readT=setTimeout(fire,20000);
+  $('reader').onscroll=()=>{const r=$('reader');if((r.scrollTop+r.clientHeight)/r.scrollHeight>.6&&curArt&&curArt.slug===slug)fire()}}
+$('rClose').onclick=()=>{stopVoice();clearTimeout(readT);$('reader').classList.remove('on');$('reader').setAttribute('aria-hidden','true');setHash(view==='home'?'':view)};
 $('rSave').onclick=()=>{if(!curArt)return;const s=savedStories();const on=!s.includes(curArt.slug);store.set('a54-saved',on?[curArt.slug,...s]:s.filter(x=>x!==curArt.slug));$('rSave').classList.toggle('on',on);toast(on?'Story saved':'Removed from saved',on?'Find it in You':'')};
-const shareText=a=>a.headline+'\n\n'+a.dek+'\n\nvia a54 · pan-African markets';
+const storyUrl=a=>location.origin+'/news/'+a.slug;
+const shareText=a=>a.headline+'\n\n'+a.dek+'\n\n'+storyUrl(a);
+$('rWa').addEventListener('click',()=>curArt&&A.track(curArt.slug,'SHARE'));
 
 /* voice-over */
 const storyText=a=>[a.headline,a.dek,a.body.replace(/[#*_>|`-]/g,' ').replace(/\s+/g,' '),'Key takeaways. '+a.takeaways.join('. ')].join('. ');
 let utt=null;
-function stopVoice(){try{speechSynthesis.cancel()}catch(e){}utt=null;$('vIcon').innerHTML='<path d="M8 5v14l11-7z"/>'}
+const AUD=new Audio();AUD.preload='none';
+AUD.ontimeupdate=()=>{if(AUD.duration)$('vProg').style.width=(AUD.currentTime/AUD.duration*100)+'%'};
+AUD.onended=()=>{$('vProg').style.width='100%';$('vIcon').innerHTML='<path d="M8 5v14l11-7z"/>'};
+function stopVoice(){try{speechSynthesis.cancel()}catch(e){}try{AUD.pause()}catch(e){}utt=null;$('vIcon').innerHTML='<path d="M8 5v14l11-7z"/>'}
+let listened=null;
 $('vPlay').onclick=()=>{
+  if(curArt&&listened!==curArt.slug){listened=curArt.slug;A.track(curArt.slug,'LISTEN')}
+  if(curArt&&curArt.audioUrl){
+    if(AUD.src!==curArt.audioUrl){AUD.src=curArt.audioUrl}
+    if(AUD.paused){AUD.play().then(()=>{$('vIcon').innerHTML='<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>'}).catch(()=>toast('Could not play this audio'))}
+    else{AUD.pause();$('vIcon').innerHTML='<path d="M8 5v14l11-7z"/>'}
+    return}
   if(!('speechSynthesis' in window)){toast('Voice-over not supported in this browser');return}
   if(utt&&speechSynthesis.speaking&&!speechSynthesis.paused){speechSynthesis.pause();$('vIcon').innerHTML='<path d="M8 5v14l11-7z"/>';return}
   if(utt&&speechSynthesis.paused){speechSynthesis.resume();$('vIcon').innerHTML='<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>';return}
@@ -352,6 +371,7 @@ $('rShare').onclick=()=>{
   x.fillStyle='rgba(255,255,255,.8)';x.font='500 44px '+FONT;wrap(x,a.dek,90,560+n*100+40,900,60,4);
   x.font='600 52px sans-serif';x.fillText(a.countryTags.slice(0,4).map(flagOf).join('  '),90,1620);
   x.fillStyle='rgba(255,255,255,.75)';x.font='700 38px '+FONT;x.fillText('Pan-African markets · news · tools',90,1800);
+  A.track(a.slug,'SHARE');
   $('shImg').src=c.toDataURL('image/png');$('shWa').href='https://wa.me/?text='+encodeURIComponent(shareText(a));
   $('shm').classList.add('on');$('shm').setAttribute('aria-hidden','false');
 };

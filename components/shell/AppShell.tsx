@@ -9,6 +9,7 @@ import * as fmt from "@/lib/format";
 import { toFxTable } from "@/lib/fx";
 import type { Article, Commodity, ExchangeView, FxQuote, Stock } from "@/lib/types";
 import { walkSeries } from "@/lib/utils";
+import { track } from "../StoryTracker";
 import { SHELL_MARKUP } from "./markup";
 import { initShell, type ShellApi } from "./shell-runtime";
 
@@ -63,6 +64,7 @@ export function AppShell({ initial, children }: { initial: ShellInitial; childre
         if (!res.ok) throw new Error(`articles ${res.status}`);
         return (await res.json()).articles as Article[];
       },
+      track,
       getArticle: async (slug: string) => {
         const res = await fetch(`/api/articles/${encodeURIComponent(slug)}`, { cache: "no-store" });
         return res.ok ? ((await res.json()).article as Article) : null;

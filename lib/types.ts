@@ -193,8 +193,8 @@ export interface MortgageProfile {
   notes: string;
 }
 
-export type ArticleCategory = "Market Wrap" | "Commodities" | "Policy & Macro" | "Cross-Border Guide";
-export const ARTICLE_CATEGORIES: ArticleCategory[] = ["Market Wrap", "Commodities", "Policy & Macro", "Cross-Border Guide"];
+export type ArticleCategory = "Market Wrap" | "Commodities" | "Policy & Macro" | "Cross-Border Guide" | "Company News" | "Features";
+export const ARTICLE_CATEGORIES: ArticleCategory[] = ["Market Wrap", "Commodities", "Policy & Macro", "Cross-Border Guide", "Company News", "Features"];
 
 export interface ArticleTable {
   caption: string;
@@ -216,8 +216,12 @@ export interface Article {
   takeaways: string[];
   readingMinutes: number;
   status: "DRAFT" | "PUBLISHED";
-  source: "AI" | "ENGINE" | "EDITOR";
+  source: "AI" | "GEMINI" | "ENGINE" | "EDITOR";
   author: string;
+  coverImage: string | null;
+  audioUrl: string | null;
+  featured: boolean;
+  /** A future date with status PUBLISHED means the story is scheduled. */
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -237,3 +241,9 @@ export interface MarketSnapshot {
   fx: FxQuote[];
   policy: PolicyUpdate[];
 }
+
+export type StoryEventType = "VIEW" | "READ" | "SHARE" | "LISTEN";
+export const STORY_EVENT_TYPES: StoryEventType[] = ["VIEW", "READ", "SHARE", "LISTEN"];
+
+/** True when a published story's time has come. */
+export const isLive = (a: Pick<Article, "status" | "publishedAt">, now = Date.now()) => a.status === "PUBLISHED" && (!a.publishedAt || Date.parse(a.publishedAt) <= now);
