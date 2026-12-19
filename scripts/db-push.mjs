@@ -7,4 +7,6 @@ if (!process.env.DATABASE_URL) {
 } else {
   console.log("[db-push] Syncing database tables with prisma/schema.prisma…");
   execSync("npx prisma db push --skip-generate", { stdio: "inherit" });
+  // One-time content loads (each runs once, recorded in SeedLog)
+  execSync("node scripts/seed-series.mjs", { stdio: "inherit" });
 }

@@ -278,3 +278,9 @@ model TikTokVideo {
 
   @@index([day, rank])
 }
+
+/// One-time data loads that have already run (so they never re-add deleted content).
+model SeedLog {
+  key   String   @id
+  ranAt DateTime @default(now())
+}
