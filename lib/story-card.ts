@@ -275,15 +275,16 @@ export const storyFileName = (slug: string) => `a54-${slug.slice(0, 60)}.png`;
  * Save the image: on phones the share sheet (which offers "Save Image" to Photos),
  * elsewhere a normal download. Returns how it was saved.
  */
-export async function saveCanvas(c: HTMLCanvasElement, name: string, title?: string): Promise<"shared" | "downloaded" | "cancelled"> {
-  const blob: Blob | null = await new Promise((r) => c.toBlob(r, "image/png"));
+export async function saveCanvas(c: HTMLCanvasElement, name: string, title?: string, opts: { type?: "image/png" | "image/jpeg"; text?: string; share?: boolean } = {}): Promise<"shared" | "downloaded" | "cancelled"> {
+  const type = opts.type ?? "image/png";
+  const blob: Blob | null = await new Promise((r) => c.toBlob(r, type, 0.92));
   if (!blob) throw new Error("Could not create the image");
-  const file = new File([blob], name, { type: "image/png" });
+  const file = new File([blob], name, { type });
   const touch = matchMedia("(pointer: coarse)").matches;
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean };
-  if (touch && nav.canShare?.({ files: [file] })) {
+  if ((touch || opts.share) && nav.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ files: [file], title });
+      await navigator.share({ files: [file], title, ...(opts.text ? { text: opts.text } : {}) });
       return "shared";
     } catch (e) {
       if ((e as Error).name === "AbortError") return "cancelled";

@@ -448,21 +448,41 @@ $('vPlay').onclick=()=>{
 /* 9:16 story image */
 function cssColor(n){return 'rgb('+getComputedStyle(de).getPropertyValue('--'+n).trim().split(/\s+/).join(',')+')'}
 function wrap(ctx,t,x,y,w,lh,max){const words=t.split(' ');let line='',n=0;for(const wd of words){const test=line?line+' '+wd:wd;if(ctx.measureText(test).width>w&&line){ctx.fillText(line,x,y+n*lh);n++;line=wd;if(n>=max-1){const rest=words.slice(words.indexOf(wd)).join(' ');let r=rest;while(ctx.measureText(r+'…').width>w&&r.length)r=r.slice(0,-1);ctx.fillText(r+(r.length<rest.length?'…':''),x,y+n*lh);return n+1}}else line=test}ctx.fillText(line,x,y+n*lh);return n+1}
-let shCanvas=null;
+/* share/save modal: used by story images and stock charts */
+let shJob=null;
+function openShm(title,sub,chart){$('shm').classList.toggle('chart',!!chart);$('shT').textContent=title;$('shS').textContent=sub;$('shImg').removeAttribute('src');$('shImg').alt='Making the image…';$('shm').classList.add('on','busy');$('shm').setAttribute('aria-hidden','false')}
 async function openStoryImage(){
   const a=curArt;if(!a)return;
-  $('shImg').removeAttribute('src');$('shImg').alt='Making the story image…';$('shm').classList.add('on','busy');$('shm').setAttribute('aria-hidden','false');
+  openShm('Story image','1080 × 1920 · on a phone you can also press and hold the picture');
+  $('shSaveT').textContent='Save image';
   $('shWa').href='https://wa.me/?text='+encodeURIComponent(shareText(a));
-  try{shCanvas=await A.storyCard(a,series(a.id,100,8,40));$('shImg').src=shCanvas.toDataURL('image/png');$('shImg').alt='Story image for '+a.headline;A.track(a.slug,'SHARE')}
+  try{const c=await A.storyCard(a,series(a.id,100,8,40));$('shImg').src=c.toDataURL('image/png');$('shImg').alt='Story image for '+a.headline;A.track(a.slug,'SHARE');
+    shJob={save:()=>A.saveCanvas(c,a),text:shareText(a),wa:null}}
   catch(e){toast('Could not make the image','Try again')}
   finally{$('shm').classList.remove('busy')}
 }
 $('rShare').onclick=openStoryImage;
 $('rImg').onclick=openStoryImage;
-$('shSave').onclick=async()=>{if(!shCanvas||!curArt)return;try{const r=await A.saveCanvas(shCanvas,curArt);if(r==='downloaded')toast('Image saved','Check your downloads');else if(r==='shared')toast('Done')}catch(e){toast('Could not save the image')}};
+async function openStockImage(){
+  const s=findStock(curStock);if(!s)return;
+  const e=exBy().get(s.exchangeCode);
+  const input={name:s.name,ticker:s.ticker,sector:s.sector,exchangeName:e?e.name:s.exchangeCode,exchangeCode:s.exchangeCode,flag:e?flagOf(e.countrySlug):'',currency:s.currency,price:s.price,change24h:s.change24h,series:hist.slice(0,-1).concat([s.price])};
+  openShm('Stock chart','1080 × 1350 JPEG for WhatsApp · with date, time, high and low',true);
+  $('shSaveT').textContent='Save JPEG';
+  const now=new Date();const caption=A.stockCaption(input,now);
+  $('shWa').href='https://wa.me/?text='+encodeURIComponent(caption);
+  try{const c=await A.stockChart(input,now);$('shImg').src=c.toDataURL('image/jpeg',.9);$('shImg').alt='Chart of '+s.name;
+    const name=A.stockFileName(s.ticker,now);
+    shJob={save:()=>A.saveImage(c,name,s.name,{type:'image/jpeg'}),text:caption,wa:()=>A.saveImage(c,name,s.name,{type:'image/jpeg',text:caption,share:true})}}
+  catch(err){toast('Could not make the chart','Try again')}
+  finally{$('shm').classList.remove('busy')}
+}
+$('plSave').onclick=()=>{stopReplay();openStockImage()};
+$('shSave').onclick=async()=>{if(!shJob)return;try{const r=await shJob.save();if(r==='downloaded')toast('Image saved','Check your downloads');else if(r==='shared')toast('Done')}catch(e){toast('Could not save the image')}};
+$('shWa').addEventListener('click',async e=>{if(!shJob||!shJob.wa)return;const touch=matchMedia('(pointer: coarse)').matches;if(!touch||!navigator.canShare)return;e.preventDefault();try{const r=await shJob.wa();if(r==='downloaded'){toast('JPEG saved','Attach it in WhatsApp');window.open($('shWa').href,'_blank','noopener')}}catch(err){window.open($('shWa').href,'_blank','noopener')}});
 function closeShare(){$('shm').classList.remove('on');$('shm').setAttribute('aria-hidden','true')}
 $('shX').onclick=closeShare;$('shm').onclick=e=>{if(e.target===$('shm'))closeShare()};
-$('shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(shareText(curArt));toast('Story text copied')}catch(e){toast('Copy not allowed here','Select the text in the story instead')}};
+$('shCopy').onclick=async()=>{if(!shJob)return;try{await navigator.clipboard.writeText(shJob.text);toast('Caption copied')}catch(e){toast('Copy not allowed here')}};
 
 /* ---------- Library (markets & tools) ---------- */
 const TOOLS={
