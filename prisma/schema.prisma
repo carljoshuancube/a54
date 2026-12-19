@@ -230,6 +230,8 @@ model Article {
   author         String
   coverImage     String?
   audioUrl       String?
+  /// Main video link (YouTube, TikTok, Vimeo, Facebook, Instagram or a video file)
+  videoUrl       String?
   featured       Boolean       @default(false)
   /// Set in the future with status PUBLISHED = scheduled
   publishedAt    DateTime?

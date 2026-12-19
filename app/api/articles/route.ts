@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isAdminRequest } from "@/lib/auth";
+import { isVideoLink } from "@/lib/video";
 import { listArticles, saveNewArticle } from "@/lib/repo";
 import { ARTICLE_CATEGORIES, type Article, type ArticleCategory } from "@/lib/types";
 import { readingMinutes, slugify, uid } from "@/lib/utils";
@@ -47,6 +48,7 @@ export async function POST(req: NextRequest) {
     author: b.author?.trim() || "a54 Editorial",
     coverImage: b.coverImage ?? null,
     audioUrl: b.audioUrl ?? null,
+    videoUrl: b.videoUrl && isVideoLink(b.videoUrl) ? b.videoUrl : null,
     featured: Boolean(b.featured),
     publishedAt: null,
     createdAt: now,

@@ -11,6 +11,7 @@ import type { Article, Commodity, ExchangeView, FxQuote, Stock } from "@/lib/typ
 import { walkSeries } from "@/lib/utils";
 import { drawStockChart, stockCaption, stockFileName } from "@/lib/stock-chart-image";
 import { drawStoryCard, saveCanvas, storyFileName } from "@/lib/story-card";
+import { embedVideosInHtml, videoEmbedHtml } from "@/lib/video";
 import { track } from "../StoryTracker";
 import { SHELL_MARKUP } from "./markup";
 import { initShell, type ShellApi } from "./shell-runtime";
@@ -70,6 +71,8 @@ export function AppShell({ initial, children }: { initial: ShellInitial; childre
       storyCard: (a: Article, series?: number[]) => drawStoryCard({ ...a, series }),
       saveCanvas: (c: HTMLCanvasElement, a: Article) => saveCanvas(c, storyFileName(a.slug), a.headline),
       saveImage: saveCanvas,
+      videoHtml: videoEmbedHtml,
+      embedVideos: embedVideosInHtml,
       stockChart: drawStockChart,
       stockCaption,
       stockFileName,
