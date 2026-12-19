@@ -16,7 +16,7 @@ export function ArticleMeta({ article, className }: { article: Article; classNam
       <span className="font-semibold uppercase tracking-wider text-accent">{article.category}</span>
       <span>{fmtDate(when(article), { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })}</span>
       <span className="inline-flex items-center gap-1"><Clock className="h-3 w-3" /> {article.readingMinutes} min read</span>
-      {article.source === "AI" && <span className="inline-flex items-center gap-1"><Bot className="h-3 w-3" /> AI-assisted</span>}
+      {(article.source === "AI" || article.source === "GEMINI") && <span className="inline-flex items-center gap-1"><Bot className="h-3 w-3" /> AI-assisted</span>}
     </div>
   );
 }

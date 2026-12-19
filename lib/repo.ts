@@ -12,6 +12,7 @@ import { MORTGAGE_PROFILES } from "./data/mortgage";
 import { POLICY_UPDATES } from "./data/policy";
 import { getSnapshot } from "./market-data";
 import { prisma } from "./prisma";
+import { isLive } from "./types";
 import type { Article, ArticleCategory, ArticleTable, Bloc, Broker, Country, DutyBracket, FxRegime, InvestmentRules, MortgageProfile, PolicyCategory, PolicyUpdate, SnapshotKind } from "./types";
 import { readingMinutes, slugify, uid } from "./utils";
 
@@ -161,6 +162,9 @@ const mapArticle = (a: DbArticle): Article => ({
   status: a.status,
   source: a.source,
   author: a.author,
+  coverImage: a.coverImage,
+  audioUrl: a.audioUrl,
+  featured: a.featured,
   publishedAt: a.publishedAt?.toISOString() ?? null,
   createdAt: a.createdAt.toISOString(),
   updatedAt: a.updatedAt.toISOString(),
@@ -172,9 +176,12 @@ export interface ArticleQuery {
   country?: string;
   sector?: string;
   limit?: number;
+  /** Published stories whose time has come (excludes scheduled). Default true when status is PUBLISHED. */
+  liveOnly?: boolean;
 }
 
 const sortArticles = (list: Article[]) => [...list].sort((a, b) => (b.publishedAt ?? b.updatedAt).localeCompare(a.publishedAt ?? a.updatedAt));
+const liveFilter = (q: ArticleQuery) => q.liveOnly ?? q.status === "PUBLISHED";
 
 /** First run against an empty database: store the four sample articles once. */
 let seededArticles = false;
@@ -184,7 +191,7 @@ async function ensureSeedArticles() {
   if ((await prisma.article.count()) > 0) return;
   for (const a of await buildSeedArticles()) {
     await prisma.article.create({
-      data: { slug: a.slug, headline: a.headline, dek: a.dek, category: a.category, countryTags: a.countryTags, sectorTags: a.sectorTags, tickers: a.tickers, body: a.body, tables: a.tables as unknown as Prisma.InputJsonValue, takeaways: a.takeaways, readingMinutes: a.readingMinutes, status: "PUBLISHED", source: a.source, author: a.author, publishedAt: new Date(a.publishedAt!) },
+      data: { slug: a.slug, headline: a.headline, dek: a.dek, category: a.category, countryTags: a.countryTags, sectorTags: a.sectorTags, tickers: a.tickers, body: a.body, tables: a.tables as unknown as Prisma.InputJsonValue, takeaways: a.takeaways, readingMinutes: a.readingMinutes, status: "PUBLISHED", source: a.source, author: a.author, coverImage: a.coverImage, audioUrl: a.audioUrl, featured: a.featured, publishedAt: new Date(a.publishedAt!) },
     });
   }
 }
@@ -198,8 +205,9 @@ export const listArticles = (q: ArticleQuery = {}) =>
         category: q.category || undefined,
         countryTags: q.country ? { has: q.country } : undefined,
         sectorTags: q.sector ? { has: q.sector } : undefined,
+        ...(liveFilter(q) ? { status: "PUBLISHED" as const, OR: [{ publishedAt: null }, { publishedAt: { lte: new Date() } }] } : {}),
       },
-      orderBy: [{ publishedAt: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }],
+      orderBy: liveFilter(q) ? [{ featured: "desc" }, { publishedAt: { sort: "desc", nulls: "last" } }] : [{ publishedAt: { sort: "desc", nulls: "last" } }, { updatedAt: "desc" }],
       take: q.limit ?? 100,
     });
     return rows.map(mapArticle);
@@ -209,7 +217,9 @@ export const listArticles = (q: ArticleQuery = {}) =>
     if (q.category) list = list.filter((a) => a.category === q.category);
     if (q.country) list = list.filter((a) => a.countryTags.includes(q.country!));
     if (q.sector) list = list.filter((a) => a.sectorTags.includes(q.sector!));
-    return sortArticles(list).slice(0, q.limit ?? 100);
+    if (liveFilter(q)) list = sortArticles(list.filter((a) => isLive(a))).sort((a, b) => Number(b.featured) - Number(a.featured));
+    else list = sortArticles(list);
+    return list.slice(0, q.limit ?? 100);
   });
 
 export const getArticle = (idOrSlug: string) =>
@@ -221,7 +231,7 @@ export const getArticle = (idOrSlug: string) =>
 export async function saveNewArticle(a: Article): Promise<Article> {
   return tryDb(async () => {
     const row = await prisma!.article.create({
-      data: { slug: a.slug, headline: a.headline, dek: a.dek, category: a.category, countryTags: a.countryTags, sectorTags: a.sectorTags, tickers: a.tickers, body: a.body, tables: a.tables as unknown as Prisma.InputJsonValue, takeaways: a.takeaways, readingMinutes: a.readingMinutes, status: a.status, source: a.source, author: a.author, publishedAt: a.publishedAt ? new Date(a.publishedAt) : null },
+      data: { slug: a.slug, headline: a.headline, dek: a.dek, category: a.category, countryTags: a.countryTags, sectorTags: a.sectorTags, tickers: a.tickers, body: a.body, tables: a.tables as unknown as Prisma.InputJsonValue, takeaways: a.takeaways, readingMinutes: a.readingMinutes, status: a.status, source: a.source, author: a.author, coverImage: a.coverImage, audioUrl: a.audioUrl, featured: a.featured, publishedAt: a.publishedAt ? new Date(a.publishedAt) : null },
     });
     return mapArticle(row);
   }, async () => {
@@ -232,7 +242,7 @@ export async function saveNewArticle(a: Article): Promise<Article> {
   });
 }
 
-export type ArticlePatch = Partial<Pick<Article, "headline" | "dek" | "body" | "category" | "countryTags" | "sectorTags" | "tickers" | "takeaways" | "status">>;
+export type ArticlePatch = Partial<Pick<Article, "headline" | "dek" | "body" | "category" | "countryTags" | "sectorTags" | "tickers" | "takeaways" | "status" | "author" | "coverImage" | "audioUrl" | "featured" | "publishedAt">>;
 
 export async function updateArticle(id: string, patch: ArticlePatch): Promise<Article | null> {
   const derived: Partial<Article> = { ...patch, updatedAt: new Date().toISOString() };
@@ -243,6 +253,7 @@ export async function updateArticle(id: string, patch: ArticlePatch): Promise<Ar
     const existing = await prisma!.article.findUnique({ where: { id } });
     if (!existing) return null;
     const publishing = patch.status === "PUBLISHED" && existing.status !== "PUBLISHED";
+    const publishedAt = patch.status === "DRAFT" ? null : patch.publishedAt ? new Date(patch.publishedAt) : publishing ? new Date() : undefined;
     const row = await prisma!.article.update({
       where: { id },
       data: {
@@ -255,9 +266,13 @@ export async function updateArticle(id: string, patch: ArticlePatch): Promise<Ar
         tickers: patch.tickers,
         takeaways: patch.takeaways,
         status: patch.status,
+        author: patch.author,
+        coverImage: patch.coverImage,
+        audioUrl: patch.audioUrl,
+        featured: patch.featured,
         slug: derived.slug,
         readingMinutes: derived.readingMinutes,
-        publishedAt: publishing ? new Date() : patch.status === "DRAFT" ? null : undefined,
+        publishedAt,
       },
     });
     return mapArticle(row);
@@ -267,7 +282,7 @@ export async function updateArticle(id: string, patch: ArticlePatch): Promise<Ar
     if (i < 0) return null;
     const prev = store[i];
     const publishing = patch.status === "PUBLISHED" && prev.status !== "PUBLISHED";
-    store[i] = { ...prev, ...derived, publishedAt: publishing ? new Date().toISOString() : patch.status === "DRAFT" ? null : prev.publishedAt };
+    store[i] = { ...prev, ...derived, publishedAt: patch.status === "DRAFT" ? null : patch.publishedAt ? patch.publishedAt : publishing ? new Date().toISOString() : prev.publishedAt };
     return store[i];
   });
 }
