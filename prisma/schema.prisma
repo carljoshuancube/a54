@@ -1,0 +1,229 @@
+// a54 — pan-African financial intelligence terminal
+// PostgreSQL schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Bloc {
+  SADC
+  ECOWAS
+  EAC
+  NORTH_AFRICA
+  CEMAC
+  HORN
+  AES
+}
+
+enum Sector {
+  BANKING
+  TELECOMS
+  MINING
+  AGRICULTURE
+  ENERGY
+  CONSUMER_GOODS
+}
+
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum ArticleSource {
+  AI
+  ENGINE
+  EDITOR
+}
+
+enum PolicyImpact {
+  POSITIVE
+  NEUTRAL
+  NEGATIVE
+}
+
+model Country {
+  id              String   @id @default(cuid())
+  slug            String   @unique
+  name            String
+  iso2            String   @unique @db.Char(2)
+  flag            String
+  capital         String
+  bloc            Bloc
+  currency        String   @db.VarChar(3)
+  fxRegime        String
+  policyRate      Decimal? @db.Decimal(6, 2)
+  inflation       Decimal  @db.Decimal(6, 2)
+  sovereignRating String
+  gdpUsdBn        Decimal  @db.Decimal(10, 2)
+  centralBank     String
+  papss           Boolean  @default(false)
+  exchangeCode    String?
+
+  // Cross-border investment rules (1:1, embedded for fast country-page reads)
+  kycDocuments           String[]
+  csdName                String
+  csdAccountRules        String
+  foreignOwnershipCap    String
+  repatriation           String
+  repatriationDocument   String
+  dividendWhtResident    Decimal  @db.Decimal(5, 2)
+  dividendWhtNonResident Decimal  @db.Decimal(5, 2)
+  capitalGainsTax        String
+  settlementCycle        String
+  diasporaNotes          String
+  rulesVerified          Boolean  @default(false)
+
+  exchanges       Exchange[]
+  policyUpdates   PolicyUpdate[]
+  brokers         Broker[]
+  mortgageProfile MortgageProfile?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([bloc])
+}
+
+model Exchange {
+  id             String   @id @default(cuid())
+  code           String   @unique
+  name           String
+  city           String
+  currency       String   @db.VarChar(3)
+  indexName      String
+  indexValue     Decimal  @db.Decimal(14, 2)
+  change24h      Decimal  @db.Decimal(7, 2)
+  ytdLocal       Decimal  @db.Decimal(7, 2)
+  marketCapUsdBn Decimal  @db.Decimal(10, 2)
+  listings       Int
+  openTime       String   @db.VarChar(5)
+  closeTime      String   @db.VarChar(5)
+  utcOffset      Int
+  settlement     String
+  website        String
+  country        Country  @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  countryId      String
+  stocks         Stock[]
+  updatedAt      DateTime @updatedAt
+}
+
+model Stock {
+  id            String   @id @default(cuid())
+  ticker        String
+  name          String
+  sector        Sector
+  currency      String   @db.VarChar(3)
+  price         Decimal  @db.Decimal(16, 4)
+  change24h     Decimal  @db.Decimal(7, 2)
+  ytd           Decimal  @db.Decimal(8, 2)
+  marketCapUsdM Decimal  @db.Decimal(14, 2)
+  dividendYield Decimal  @db.Decimal(5, 2)
+  peRatio       Decimal? @db.Decimal(7, 2)
+  volume        BigInt
+  exchange      Exchange @relation(fields: [exchangeId], references: [id], onDelete: Cascade)
+  exchangeId    String
+  updatedAt     DateTime @updatedAt
+
+  @@unique([exchangeId, ticker])
+  @@index([sector])
+}
+
+model Commodity {
+  id            String   @id @default(cuid())
+  symbol        String   @unique
+  name          String
+  unit          String
+  price         Decimal  @db.Decimal(14, 4)
+  change24h     Decimal  @db.Decimal(7, 2)
+  change30d     Decimal  @db.Decimal(7, 2)
+  history       Decimal[] @db.Decimal(14, 4)
+  topProducers  String[]
+  linkedTickers String[]
+  note          String
+  updatedAt     DateTime @updatedAt
+}
+
+model PolicyUpdate {
+  id        String       @id @default(cuid())
+  date      DateTime     @db.Date
+  category  String
+  title     String
+  summary   String
+  impact    PolicyImpact
+  country   Country      @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  countryId String
+  createdAt DateTime     @default(now())
+
+  @@index([countryId, date])
+}
+
+model Broker {
+  id               String   @id @default(cuid())
+  name             String
+  type             String
+  regulator        String
+  minDepositUsd    Decimal  @db.Decimal(10, 2)
+  feeStructure     String
+  assetClasses     String[]
+  diasporaFriendly Boolean  @default(false)
+  onboardingUrl    String
+  country          Country  @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  countryId        String
+
+  @@unique([countryId, name])
+}
+
+model MortgageProfile {
+  id                String  @id @default(cuid())
+  currency          String  @db.VarChar(3)
+  localRate         Decimal @db.Decimal(6, 2)
+  usdRate           Decimal? @db.Decimal(6, 2)
+  usdOnly           Boolean @default(false)
+  arrangementFeePct Decimal @db.Decimal(5, 2)
+  legalFeesPct      Decimal @db.Decimal(5, 2)
+  valuationFeeUsd   Decimal @db.Decimal(10, 2)
+  stampDutyPct      Decimal @db.Decimal(5, 2)
+  /// [{ from, base, rate }] progressive duty table, null = flat stampDutyPct
+  stampDutyBrackets Json?
+  maxLtvResident    Int
+  maxLtvDiaspora    Int
+  maxLtvForeign     Int
+  spreadResident    Decimal @db.Decimal(5, 2)
+  spreadDiaspora    Decimal @db.Decimal(5, 2)
+  spreadForeign     Decimal @db.Decimal(5, 2)
+  maxTenureYears    Int
+  notes             String
+  country           Country @relation(fields: [countryId], references: [id], onDelete: Cascade)
+  countryId         String  @unique
+  updatedAt         DateTime @updatedAt
+}
+
+model Article {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  headline       String
+  dek            String
+  category       String
+  countryTags    String[]
+  sectorTags     String[]
+  tickers        String[]
+  body           String
+  /// ArticleTable[] — data-backed summary tables
+  tables         Json
+  takeaways      String[]
+  readingMinutes Int
+  status         ArticleStatus @default(DRAFT)
+  source         ArticleSource @default(ENGINE)
+  author         String
+  publishedAt    DateTime?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([category])
+}

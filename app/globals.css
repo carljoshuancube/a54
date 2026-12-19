@@ -1,0 +1,123 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ─────────────────────────────────────────────────────────────
+   Theme tokens — space-separated RGB so Tailwind alpha works.
+   data-base  → surface palette (espresso | graphite | midnight)
+   .light     → paper palette (light mode)
+   data-accent → accent palette
+   ───────────────────────────────────────────────────────────── */
+:root,
+[data-base="espresso"] {
+  --canvas: 14 10 8;
+  --surface: 27 20 16;
+  --raised: 40 30 24;
+  --line: 64 50 41;
+  --ink: 246 238 230;
+  --muted: 170 152 138;
+  --up: 104 226 164;
+  --down: 255 112 104;
+  --glow: 0.55;
+}
+[data-base="graphite"] {
+  --canvas: 10 11 13;
+  --surface: 21 23 27;
+  --raised: 31 34 40;
+  --line: 52 56 64;
+  --ink: 236 238 242;
+  --muted: 150 156 168;
+}
+[data-base="midnight"] {
+  --canvas: 6 10 21;
+  --surface: 14 21 39;
+  --raised: 23 32 56;
+  --line: 40 52 82;
+  --ink: 232 238 250;
+  --muted: 140 155 186;
+}
+html.light {
+  --canvas: 244 239 232;
+  --surface: 255 253 250;
+  --raised: 248 243 236;
+  --line: 226 216 204;
+  --ink: 30 23 18;
+  --muted: 112 99 88;
+  --up: 18 150 92;
+  --down: 214 58 58;
+  --glow: 0.25;
+}
+
+:root,
+[data-accent="copper"] { --accent: 240 122 52; --accent-2: 255 170 102; --accent-ink: 255 255 255; }
+[data-accent="emerald"] { --accent: 30 190 130; --accent-2: 120 230 180; --accent-ink: 255 255 255; }
+[data-accent="gold"] { --accent: 222 168 40; --accent-2: 250 214 120; --accent-ink: 30 20 6; }
+[data-accent="ocean"] { --accent: 52 140 250; --accent-2: 120 190 255; --accent-ink: 255 255 255; }
+[data-accent="rose"] { --accent: 236 84 120; --accent-2: 255 150 175; --accent-ink: 255 255 255; }
+[data-accent="violet"] { --accent: 140 100 250; --accent-2: 190 165 255; --accent-ink: 255 255 255; }
+[data-accent="kente"] { --accent: 212 60 40; --accent-2: 246 190 40; --accent-ink: 255 255 255; }
+
+@layer base {
+  html { color-scheme: dark; }
+  html.light { color-scheme: light; }
+  body {
+    @apply bg-canvas text-ink font-sans antialiased;
+    background-image:
+      radial-gradient(1200px 600px at 75% -10%, rgb(var(--accent) / calc(0.10 * var(--glow))), transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, rgb(var(--accent) / calc(0.06 * var(--glow))), transparent 60%);
+    background-attachment: fixed;
+  }
+  ::selection { background: rgb(var(--accent) / 0.35); }
+  * { scrollbar-width: thin; scrollbar-color: rgb(var(--line)) transparent; }
+}
+
+@layer components {
+  .card {
+    @apply relative rounded-3xl border border-line/60 p-5 shadow-[0_1px_0_0_rgb(255_255_255/0.04)_inset,0_20px_40px_-24px_rgb(0_0_0/0.6)];
+    background: linear-gradient(160deg, rgb(var(--raised)) 0%, rgb(var(--surface)) 55%, rgb(var(--surface)) 100%);
+  }
+  .card-accent {
+    @apply relative overflow-hidden rounded-3xl p-6 text-white;
+    background:
+      radial-gradient(120% 90% at 100% 100%, rgb(0 0 0 / 0.45), transparent 60%),
+      linear-gradient(150deg, rgb(var(--accent-2)) 0%, rgb(var(--accent)) 45%, rgb(var(--raised)) 100%);
+  }
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full border border-line/70 bg-raised/70 px-3 py-1.5 text-xs font-medium text-muted transition hover:text-ink;
+  }
+  .pill-active { @apply border-transparent bg-ink/10 text-ink; }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-semibold transition active:scale-[0.98] disabled:opacity-50;
+  }
+  .btn-accent { @apply btn bg-accent text-accent-ink shadow-[0_10px_30px_-10px_rgb(var(--accent)/0.8)] hover:brightness-110; }
+  .btn-ghost { @apply btn border border-line/70 bg-raised/60 text-ink hover:bg-raised; }
+  .btn-light { @apply btn bg-white text-neutral-900 hover:bg-white/90; }
+  .input {
+    @apply w-full rounded-2xl border border-line/70 bg-canvas/60 px-3.5 py-2.5 text-sm text-ink outline-none transition placeholder:text-muted/70 focus:border-accent/70 focus:ring-2 focus:ring-accent/20;
+  }
+  .label { @apply mb-1.5 block text-[11px] font-semibold uppercase tracking-[0.12em] text-muted; }
+  .table-a54 { @apply w-full text-sm; }
+  .table-a54 th { @apply whitespace-nowrap border-b border-line/60 px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted; }
+  .table-a54 td { @apply whitespace-nowrap border-b border-line/30 px-3 py-2.5 tabular-nums; }
+  .table-a54 tbody tr { @apply transition hover:bg-ink/[0.03]; }
+  .kicker { @apply text-[11px] font-semibold uppercase tracking-[0.16em] text-accent; }
+  .h-display { @apply font-serif tracking-tight; }
+}
+
+/* Editorial markdown */
+.prose-a54 { @apply text-[15.5px] leading-7 text-ink/90; }
+.prose-a54 h2 { @apply mb-2 mt-8 font-serif text-2xl text-ink; }
+.prose-a54 h3 { @apply mb-2 mt-6 text-lg font-semibold text-ink; }
+.prose-a54 p { @apply my-4; }
+.prose-a54 strong { @apply font-semibold text-ink; }
+.prose-a54 ul { @apply my-4 list-disc space-y-1.5 pl-5 marker:text-accent; }
+.prose-a54 ol { @apply my-4 list-decimal space-y-1.5 pl-5; }
+.prose-a54 a { @apply text-accent underline-offset-4 hover:underline; }
+.prose-a54 table { @apply my-6 w-full text-sm; }
+.prose-a54 th { @apply border-b border-line px-2 py-2 text-left text-xs uppercase tracking-wider text-muted; }
+.prose-a54 td { @apply border-b border-line/40 px-2 py-2; }
+.prose-a54 blockquote { @apply my-6 border-l-2 border-accent pl-4 italic text-muted; }
+
+.recharts-tooltip-cursor { stroke: rgb(var(--line)); }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
