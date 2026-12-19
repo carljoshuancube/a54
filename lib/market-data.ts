@@ -8,6 +8,7 @@
  * Order routing / sub-accounts go through the MyStocks Africa Partner API adapter
  * (sandbox simulation when MYSTOCKS_API_KEY is absent).
  */
+import { unstable_cache } from "next/cache";
 import { COMMODITIES } from "./data/commodities";
 import { EXCHANGES } from "./data/exchanges";
 import { FX_SEED } from "./data/fx";
@@ -17,7 +18,6 @@ import { toFxTable, usdReturn } from "./fx";
 import type { Commodity, Exchange, ExchangeView, FxQuote, MarketSnapshot, SnapshotKind, Stock } from "./types";
 import { hashString, seededRandom } from "./utils";
 
-const CACHE_SECONDS = Number(process.env.MARKET_CACHE_SECONDS ?? 60);
 
 // ───────────────────────── intraday tick ─────────────────────────
 /** Small deterministic move that changes every minute (same for every user in that minute). */
@@ -67,17 +67,37 @@ const MANSA = {
   } as Record<string, string>,
 };
 
+/**
+ * Mansa plans have small daily quotas (free: 100 requests/day), so every Mansa response is cached
+ * for MANSA_REFRESH_MINUTES (default 60) across all requests, failures are never cached, and a
+ * 429 pauses calls for 15 minutes. Per-exchange stock lists cost one request each and are only
+ * fetched when MANSA_STOCK_LISTS=1 (use it on Starter or higher).
+ */
+const MANSA_REFRESH_SECONDS = Math.max(5, Number(process.env.MANSA_REFRESH_MINUTES ?? 60)) * 60;
+const MANSA_STOCK_LISTS = process.env.MANSA_STOCK_LISTS === "1";
+const mansaState = globalThis as unknown as { __mansaPauseUntil?: number };
+
+const cachedMansa = unstable_cache(
+  async (path: string): Promise<unknown> => {
+    const res = await fetch(`${MANSA.base}${path}`, {
+      headers: { "x-api-key": MANSA.key!, Authorization: `Bearer ${MANSA.key}`, Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (res.status === 429) mansaState.__mansaPauseUntil = Date.now() + 15 * 60_000;
+    if (!res.ok) throw new Error(`Mansa ${res.status}`);
+    const json = (await res.json()) as { data?: unknown } | unknown;
+    return json && typeof json === "object" && "data" in (json as object) ? (json as { data: unknown }).data : json;
+  },
+  ["mansa-v1"],
+  { revalidate: MANSA_REFRESH_SECONDS, tags: ["mansa"] },
+);
+
 async function mansaGet<T>(path: string): Promise<T | null> {
   if (!MANSA.key) return null;
+  if ((mansaState.__mansaPauseUntil ?? 0) > Date.now()) return null;
   try {
-    const res = await fetch(`${MANSA.base}${path}`, {
-      headers: { "x-api-key": MANSA.key, Authorization: `Bearer ${MANSA.key}`, Accept: "application/json" },
-      next: { revalidate: CACHE_SECONDS },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) throw new Error(`Mansa ${res.status}`);
-    const json = (await res.json()) as { data?: T } | T;
-    return (json && typeof json === "object" && "data" in (json as object) ? (json as { data: T }).data : (json as T)) ?? null;
+    return ((await cachedMansa(path)) as T) ?? null;
   } catch (err) {
     console.warn(`[market-data] Mansa API ${path} failed — using seed data.`, (err as Error).message);
     return null;
@@ -156,7 +176,7 @@ export async function getStocks(filter: { exchange?: string; sector?: string; co
   });
 
   // Overlay live quotes per exchange when Mansa is configured.
-  if (MANSA.key) {
+  if (MANSA.key && MANSA_STOCK_LISTS) {
     const codes = [...new Set(stocks.map((s) => s.exchangeCode))];
     const results = await Promise.all(codes.map((c) => mansaGet<MansaStock[]>(MANSA.paths.stocks(MANSA.codes[c] ?? c))));
     const live = new Map<string, MansaStock>();
