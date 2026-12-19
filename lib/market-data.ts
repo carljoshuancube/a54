@@ -8,6 +8,7 @@
  * Order routing / sub-accounts go through the MyStocks Africa Partner API adapter
  * (sandbox simulation when MYSTOCKS_API_KEY is absent).
  */
+import { unstable_cache } from "next/cache";
 import { COMMODITIES } from "./data/commodities";
 import { EXCHANGES } from "./data/exchanges";
 import { FX_SEED } from "./data/fx";
@@ -17,7 +18,6 @@ import { toFxTable, usdReturn } from "./fx";
 import type { Commodity, Exchange, ExchangeView, FxQuote, MarketSnapshot, SnapshotKind, Stock } from "./types";
 import { hashString, seededRandom } from "./utils";
 
-const CACHE_SECONDS = Number(process.env.MARKET_CACHE_SECONDS ?? 60);
 
 // ───────────────────────── intraday tick ─────────────────────────
 /** Small deterministic move that changes every minute (same for every user in that minute). */
@@ -56,34 +56,81 @@ const MANSA = {
   key: process.env.MANSA_API_KEY,
   paths: {
     exchanges: "/markets/exchanges",
-    stocks: (code: string) => `/markets/exchanges/${encodeURIComponent(code)}/stocks`,
+    stocks: (code: string) => `/markets/exchanges/${encodeURIComponent(code)}/stocks?limit=500`,
+    forex: "/markets/forex",
+    commodities: "/markets/commodities",
   },
+  /** a54 exchange code → Mansa exchange code (Mansa keys most exchanges by country). */
+  codes: {
+    JSE: "SOUTHAFRICA", NGX: "NIGERIA", NSE: "KENYA", GSE: "GHANA", BRVM: "IVORYCOAST", EGX: "EGYPT", CSE: "MOROCCO",
+    ZSE: "ZIMBABWE", VFEX: "VFEX", BSE: "BOTSWANA", LuSE: "ZAMBIA", DSE: "TANZANIA", USE: "UGANDA", SEM: "MAURITIUS", RSE: "RWANDA",
+  } as Record<string, string>,
 };
+
+/**
+ * Mansa plans have small daily quotas (free: 100 requests/day), so every Mansa response is cached
+ * for MANSA_REFRESH_MINUTES (default 60) across all requests, failures are never cached, and a
+ * 429 pauses calls for 15 minutes. Per-exchange stock lists cost one request each and are only
+ * fetched when MANSA_STOCK_LISTS=1 (use it on Starter or higher).
+ */
+const MANSA_REFRESH_SECONDS = Math.max(5, Number(process.env.MANSA_REFRESH_MINUTES ?? 60)) * 60;
+const MANSA_STOCK_LISTS = process.env.MANSA_STOCK_LISTS === "1";
+const mansaState = globalThis as unknown as { __mansaPauseUntil?: number };
+
+const cachedMansa = unstable_cache(
+  async (path: string): Promise<unknown> => {
+    const res = await fetch(`${MANSA.base}${path}`, {
+      headers: { "x-api-key": MANSA.key!, Authorization: `Bearer ${MANSA.key}`, Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (res.status === 429) mansaState.__mansaPauseUntil = Date.now() + 15 * 60_000;
+    if (!res.ok) throw new Error(`Mansa ${res.status}`);
+    const json = (await res.json()) as { data?: unknown } | unknown;
+    return json && typeof json === "object" && "data" in (json as object) ? (json as { data: unknown }).data : json;
+  },
+  ["mansa-v1"],
+  { revalidate: MANSA_REFRESH_SECONDS, tags: ["mansa"] },
+);
 
 async function mansaGet<T>(path: string): Promise<T | null> {
   if (!MANSA.key) return null;
+  if ((mansaState.__mansaPauseUntil ?? 0) > Date.now()) return null;
   try {
-    const res = await fetch(`${MANSA.base}${path}`, {
-      headers: { "x-api-key": MANSA.key, Authorization: `Bearer ${MANSA.key}`, Accept: "application/json" },
-      next: { revalidate: CACHE_SECONDS },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) throw new Error(`Mansa ${res.status}`);
-    const json = (await res.json()) as { data?: T } | T;
-    return (json && typeof json === "object" && "data" in (json as object) ? (json as { data: T }).data : (json as T)) ?? null;
+    return ((await cachedMansa(path)) as T) ?? null;
   } catch (err) {
     console.warn(`[market-data] Mansa API ${path} failed — using seed data.`, (err as Error).message);
     return null;
   }
 }
 
-type MansaExchange = { code?: string; exchange_code?: string; index_value?: number; index?: { value?: number; change_percent?: number }; change_percent?: number; market_cap_usd?: number };
-type MansaStock = { ticker?: string; symbol?: string; price?: number; last_price?: number; change_percent?: number; market_cap?: number; volume?: number };
+type MansaExchange = { code?: string; exchange_code?: string; index_value?: number | null; index_change_pct?: number | null; index?: { value?: number; change_percent?: number }; change_percent?: number; market_cap_usd?: number };
+type MansaStock = { ticker?: string; symbol?: string; price?: number | null; last_price?: number; change_pct?: number | null; change_percent?: number; market_cap?: number; volume?: number | null };
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
 // ───────────────────────── public API ─────────────────────────
+type MansaFx = { pair?: string; base?: string; quote?: string; rate?: number | null };
+type MansaCommodity = { symbol?: string; name?: string; price?: number | null; unit?: string; change_pct?: number | null };
+
 export async function getFx(): Promise<FxQuote[]> {
+  const live = await mansaGet<MansaFx[]>(MANSA.paths.forex);
+  if (live?.length) {
+    const perUsd = new Map<string, number>();
+    for (const r of live) {
+      const rate = num(r.rate);
+      if (!rate || rate <= 0) continue;
+      if (r.base === "USD" && r.quote) perUsd.set(r.quote.toUpperCase(), rate);
+      else if (r.quote === "USD" && r.base) perUsd.set(r.base.toUpperCase(), 1 / rate);
+    }
+    if (perUsd.size) {
+      const xof = perUsd.get("XOF");
+      if (xof && !perUsd.has("XAF")) perUsd.set("XAF", xof);
+      const zar = perUsd.get("ZAR");
+      if (zar) for (const c of ["NAD", "LSL", "SZL"]) if (!perUsd.has(c)) perUsd.set(c, zar);
+      return FX_SEED.map((q) => (perUsd.has(q.code) ? { ...q, perUsd: +perUsd.get(q.code)!.toPrecision(6) } : q));
+    }
+  }
   return FX_SEED.map((q) => {
     if (q.code === "USD" || q.code === "ZWG" || q.ytdChange === 0) return q;
     const t = tick(`fx:${q.code}`, q.perUsd, -q.change24h, 0.0006);
@@ -97,12 +144,12 @@ export async function getExchanges(): Promise<ExchangeView[]> {
   const liveByCode = new Map((live ?? []).map((e) => [(e.code ?? e.exchange_code ?? "").toUpperCase(), e]));
 
   return EXCHANGES.map((ex) => {
-    const l = liveByCode.get(ex.code.toUpperCase());
+    const l = liveByCode.get((MANSA.codes[ex.code] ?? ex.code).toUpperCase()) ?? liveByCode.get(ex.code.toUpperCase());
     let indexValue = ex.indexValue;
     let change24h = ex.change24h;
-    if (l) {
-      indexValue = num(l.index?.value) ?? num(l.index_value) ?? indexValue;
-      change24h = num(l.index?.change_percent) ?? num(l.change_percent) ?? change24h;
+    if (l && num(l.index_value) !== undefined) {
+      indexValue = num(l.index_value) ?? num(l.index?.value) ?? indexValue;
+      change24h = num(l.index_change_pct) ?? num(l.index?.change_percent) ?? num(l.change_percent) ?? change24h;
     } else {
       const t = tick(`ex:${ex.code}`, ex.indexValue, ex.change24h, 0.001);
       indexValue = t.value;
@@ -129,15 +176,17 @@ export async function getStocks(filter: { exchange?: string; sector?: string; co
   });
 
   // Overlay live quotes per exchange when Mansa is configured.
-  if (MANSA.key) {
+  if (MANSA.key && MANSA_STOCK_LISTS) {
     const codes = [...new Set(stocks.map((s) => s.exchangeCode))];
-    const results = await Promise.all(codes.map((c) => mansaGet<MansaStock[]>(MANSA.paths.stocks(c))));
+    const results = await Promise.all(codes.map((c) => mansaGet<MansaStock[]>(MANSA.paths.stocks(MANSA.codes[c] ?? c))));
     const live = new Map<string, MansaStock>();
     results.forEach((list) => (list ?? []).forEach((q) => live.set((q.ticker ?? q.symbol ?? "").toUpperCase(), q)));
     stocks = stocks.map((s) => {
       const q = live.get(s.ticker.toUpperCase());
       if (!q) return s;
-      return { ...s, price: num(q.price) ?? num(q.last_price) ?? s.price, change24h: num(q.change_percent) ?? s.change24h, volume: num(q.volume) ?? s.volume };
+      const price = num(q.price) ?? num(q.last_price);
+      if (price === undefined || price <= 0) return s;
+      return { ...s, price, change24h: num(q.change_pct) ?? num(q.change_percent) ?? s.change24h, volume: num(q.volume) ?? s.volume };
     });
   }
 
@@ -155,7 +204,19 @@ export async function getStocks(filter: { exchange?: string; sector?: string; co
   return stocks;
 }
 
+const COMMODITY_MATCH: Record<string, RegExp> = { XAU: /gold/i, XPT: /platinum/i, HG: /copper/i, CC: /cocoa/i, KC: /coffee/i, BRN: /brent|crude/i, LI: /lithium/i, TEA: /\btea\b/i };
+
 export async function getCommodities(): Promise<Commodity[]> {
+  const live = await mansaGet<MansaCommodity[]>(MANSA.paths.commodities);
+  if (live?.length) {
+    return COMMODITIES.map((c) => {
+      const m = live.find((x) => COMMODITY_MATCH[c.symbol]?.test(`${x.name ?? ""} ${x.symbol ?? ""}`));
+      const price = num(m?.price);
+      if (!m || !price || price <= 0) return c;
+      const k = price / c.history[c.history.length - 1];
+      return { ...c, price, unit: m.unit || c.unit, change24h: num(m.change_pct) ?? c.change24h, history: c.history.map((v) => +(v * k).toPrecision(6)) };
+    });
+  }
   return COMMODITIES.map((c) => {
     const t = tick(`cm:${c.symbol}`, c.price, c.change24h, 0.0025);
     const history = [...c.history.slice(0, -1), +t.value.toPrecision(6)];
