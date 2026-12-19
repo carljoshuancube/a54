@@ -331,7 +331,7 @@ $('deskBtn').onclick=()=>go('admin');
 let admState=null;
 const nextPath=()=>{try{const n=new URLSearchParams(location.search).get('next');return n&&n.startsWith('/admin')?n:null}catch(e){return null}};
 async function admSession(){try{const r=await fetch('/api/admin/session',{cache:'no-store',credentials:'same-origin'});admState=await r.json()}catch(e){admState={signedIn:false}}
-  const sm=admState.summary;const b=$('admBadge');const n=sm?sm.drafts+sm.scheduled:0;b.hidden=!(admState.signedIn&&n);b.textContent=String(Math.min(9,n));return admState}
+  $('admTabT').textContent=admState.signedIn?'Back end':'Sign in';$('admTab').setAttribute('aria-label',admState.signedIn?'Back end':'Sign in to the back end');const sm=admState.summary;const b=$('admBadge');const n=sm?sm.drafts+sm.scheduled:0;b.hidden=!(admState.signedIn&&n);b.textContent=String(Math.min(9,n));return admState}
 function paintAdmin(){
   const st=admState||{signedIn:false};
   $('admOut').hidden=!!st.signedIn;$('admIn').hidden=!st.signedIn;
@@ -351,7 +351,7 @@ $('admForm').onsubmit=async e=>{e.preventDefault();const btn=$('admGo');btn.disa
     await admSession();paintAdmin();
   }catch(err){$('admErr').textContent='Network problem. Try again.';$('admErr').hidden=false}
   finally{btn.disabled=false;btn.textContent='Sign in'}};
-$('admLogout').onclick=async()=>{try{await fetch('/api/admin/logout',{method:'POST',credentials:'same-origin'})}catch(e){}admState={signedIn:false};$('admBadge').hidden=true;paintAdmin();toast('Signed out');if(location.pathname.startsWith('/admin')){closeAll();A.navigate('/')}};
+$('admLogout').onclick=async()=>{try{await fetch('/api/admin/logout',{method:'POST',credentials:'same-origin'})}catch(e){}admState={signedIn:false};$('admBadge').hidden=true;$('admTabT').textContent='Sign in';paintAdmin();toast('Signed out');if(location.pathname.startsWith('/admin')){closeAll();A.navigate('/')}};
 $('adm').addEventListener('click',e=>{const a=e.target.closest('[data-nav]');if(!a)return;e.preventDefault();closeAll();document.querySelectorAll('.tab[data-v]').forEach(t=>t.setAttribute('aria-current','false'));view='page';setHash('');A.navigate(a.dataset.nav)});
 admSession();
 
