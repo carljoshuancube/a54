@@ -21,11 +21,13 @@ export async function GET() {
       const text = await res.text();
       let body: unknown = null;
       try { body = shape(JSON.parse(text)); } catch { body = `non-JSON (${text.length} chars)`; }
-      return { path, status: res.status, body };
+      let sample: unknown = null;
+      try { const j = JSON.parse(text); const d = Array.isArray(j?.data) ? j.data : null; if (d && path === "/markets/exchanges") sample = d.map((e: Record<string, unknown>) => [e.code, e.index_value, e.index_change_pct, e.status]); } catch { /* ignore */ }
+      return { path, status: res.status, body, sample };
     } catch (e) {
       return { path, error: (e as Error).message };
     }
   };
-  const results = await Promise.all(["/markets/exchanges", "/markets/exchanges/NGX/stocks", "/forex", "/commodities"].map(probe));
+  const results = await Promise.all(["/markets/exchanges", "/markets/forex", "/markets/commodities", "/forex/rates", "/commodities/prices", "/market/forex", "/fx", "/markets/fx"].map(probe));
   return NextResponse.json({ keySet: true, base, results });
 }

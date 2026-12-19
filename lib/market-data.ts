@@ -56,7 +56,7 @@ const MANSA = {
   key: process.env.MANSA_API_KEY,
   paths: {
     exchanges: "/markets/exchanges",
-    stocks: (code: string) => `/markets/exchanges/${encodeURIComponent(code)}/stocks`,
+    stocks: (code: string) => `/markets/exchanges/${encodeURIComponent(code)}/stocks?limit=500`,
   },
 };
 
@@ -77,8 +77,8 @@ async function mansaGet<T>(path: string): Promise<T | null> {
   }
 }
 
-type MansaExchange = { code?: string; exchange_code?: string; index_value?: number; index?: { value?: number; change_percent?: number }; change_percent?: number; market_cap_usd?: number };
-type MansaStock = { ticker?: string; symbol?: string; price?: number; last_price?: number; change_percent?: number; market_cap?: number; volume?: number };
+type MansaExchange = { code?: string; exchange_code?: string; index_value?: number | null; index_change_pct?: number | null; index?: { value?: number; change_percent?: number }; change_percent?: number; market_cap_usd?: number };
+type MansaStock = { ticker?: string; symbol?: string; price?: number | null; last_price?: number; change_pct?: number | null; change_percent?: number; market_cap?: number; volume?: number | null };
 
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 
@@ -100,9 +100,9 @@ export async function getExchanges(): Promise<ExchangeView[]> {
     const l = liveByCode.get(ex.code.toUpperCase());
     let indexValue = ex.indexValue;
     let change24h = ex.change24h;
-    if (l) {
-      indexValue = num(l.index?.value) ?? num(l.index_value) ?? indexValue;
-      change24h = num(l.index?.change_percent) ?? num(l.change_percent) ?? change24h;
+    if (l && num(l.index_value) !== undefined) {
+      indexValue = num(l.index_value) ?? num(l.index?.value) ?? indexValue;
+      change24h = num(l.index_change_pct) ?? num(l.index?.change_percent) ?? num(l.change_percent) ?? change24h;
     } else {
       const t = tick(`ex:${ex.code}`, ex.indexValue, ex.change24h, 0.001);
       indexValue = t.value;
@@ -137,7 +137,9 @@ export async function getStocks(filter: { exchange?: string; sector?: string; co
     stocks = stocks.map((s) => {
       const q = live.get(s.ticker.toUpperCase());
       if (!q) return s;
-      return { ...s, price: num(q.price) ?? num(q.last_price) ?? s.price, change24h: num(q.change_percent) ?? s.change24h, volume: num(q.volume) ?? s.volume };
+      const price = num(q.price) ?? num(q.last_price);
+      if (price === undefined || price <= 0) return s;
+      return { ...s, price, change24h: num(q.change_pct) ?? num(q.change_percent) ?? s.change24h, volume: num(q.volume) ?? s.volume };
     });
   }
 
