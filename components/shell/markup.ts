@@ -62,6 +62,7 @@ export const SHELL_MARKUP = String.raw`
   <div class="dslot"><span class="halo" aria-hidden="true"></span><button class="dlogo" id="dockLogo" aria-pressed="false" aria-label="Go live: stream market prices"><span class="disc"><img src="/a54-logo-gold.png" alt=""></span><span class="dplay"><svg viewBox="0 0 24 24" class="lvIco"><path d="M8 5v14l11-7z"/></svg></span></button><button class="dklive dkonly" id="dkLive" type="button"><b id="dkLiveT">Go live</b><small id="dkLiveS">Stream market prices</small></button></div>
   <button class="tab" data-v="library"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4v16M9.5 4v16M14 5l4.5 15"/></svg></span>Library</button>
   <button class="tab" data-v="you"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>You</button>
+  <button class="tab dkonly" data-v="admin"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><circle cx="12" cy="15.5" r="1.3"/></svg><span class="badge" id="admBadge" hidden></span></span>Back end</button>
   <div class="dkfoot dkonly">
     <button class="dkacct" id="dkAcct" type="button"><span class="dkav" id="dkAv">GI</span><span><b id="dkAccT">Guest investor</b><small id="dkAccS">Portfolio · watchlist</small></span></button>
     <div class="dkrow2"><button class="dkpal" id="dkPal" type="button" aria-label="Colours" title="Colours"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 1 0 0 20c1 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A5.4 5.4 0 0 0 22 11c0-5-4.5-9-10-9z"/></svg></button>
@@ -149,9 +150,38 @@ export const SHELL_MARKUP = String.raw`
     <div class="favs" id="mortg"></div>
     <div class="sec">Appearance</div>
     <div class="drow"><button id="youPal" type="button">🎨 Colours &amp; light/dark</button><button id="youReset" type="button">Reset sample portfolio</button></div>
+    <div class="sec">a54 team</div>
+    <div class="drow"><button id="youAdm" type="button" data-go="admin">🔐 Back end sign-in</button></div>
     <div class="sec">Name on your card</div>
     <form class="edit" id="nameForm"><input id="nameIn" maxlength="24" autocomplete="name" aria-label="Name on your card"><button>Save</button></form>
     <p class="note">Sample portfolio for testing. Holdings, watchlist and saved items stay in this browser only.</p>
+  </div>
+</section>
+
+<!-- ============ Back end sign-in ============ -->
+<section class="drawer" id="adm" role="dialog" aria-modal="true" aria-labelledby="admT" aria-hidden="true">
+  <div class="lhead"><span class="grab"></span><h2 id="admT">Back end<small id="admS">Newsroom and analytics for the a54 team</small></h2><button class="x" id="closeA" aria-label="Close">×</button></div>
+  <div class="dbody">
+    <div id="admOut">
+      <div class="admhero"><img src="/a54-logo-white.png" alt="a54"><p>Sign in to write and schedule stories, ask Gemini for drafts, upload images and audio, and see who is reading.</p></div>
+      <form class="admform" id="admForm" autocomplete="on">
+        <label><span>Username</span><input id="admU" name="username" autocomplete="username" required></label>
+        <label><span>Password</span><input id="admP" name="password" type="password" autocomplete="current-password" required></label>
+        <p class="admerr" id="admErr" role="alert" hidden></p>
+        <button class="admgo" id="admGo" type="submit">Sign in</button>
+      </form>
+      <p class="note">Only the a54 editorial team has access. Visitors can't see drafts or analytics.</p>
+    </div>
+    <div id="admIn" hidden>
+      <div class="admwho"><span class="av" id="admAv">ED</span><div><b id="admName">Editor</b><span>Signed in to the a54 back end</span></div><button class="admout" id="admLogout" type="button">Sign out</button></div>
+      <div class="stats" id="admStats"></div>
+      <div class="admgrid">
+        <a class="admcard" href="/admin/editorial" data-nav="/admin/editorial"><b>Stories</b><span>Write, edit, schedule and publish</span></a>
+        <a class="admcard" href="/admin/editorial" data-nav="/admin/editorial"><b>Write with Gemini</b><span>Describe a story and get a draft</span></a>
+        <a class="admcard" href="/admin/analytics" data-nav="/admin/analytics"><b>Analytics</b><span>Views, reads, shares and listens</span></a>
+        <a class="admcard" href="/news" data-nav="/news"><b>Live newsroom</b><span>See the site as readers do</span></a>
+      </div>
+    </div>
   </div>
 </section>
 

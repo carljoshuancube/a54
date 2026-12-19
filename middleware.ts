@@ -2,23 +2,32 @@ import { NextResponse, type NextRequest } from "next/server";
 import { adminConfigured, isAdminRequest } from "@/lib/auth";
 
 /**
- * HTTP Basic Auth for the editorial back end (/admin) and write APIs.
- * Active only when ADMIN_USER and ADMIN_PASSWORD are both set.
- * Public: GET of live stories, market data and the /api/track analytics beacon.
+ * Protects the editorial back end (/admin) and write APIs.
+ * Sign in from the "Back end" drawer (session cookie) or with HTTP Basic Auth.
+ * Public: live stories, market data, /api/track and the /api/admin sign-in routes.
  */
 const WRITE_PATHS = ["/api/articles", "/api/generate-analysis", "/api/gemini-draft", "/api/market", "/api/upload"];
 
-export function middleware(req: NextRequest) {
+export async function middleware(req: NextRequest) {
   if (!adminConfigured()) return NextResponse.next();
 
   const { pathname } = req.nextUrl;
   const isWrite = req.method !== "GET" && req.method !== "HEAD";
   // Vercel Blob's upload-completed callback is signed and verified inside the route.
   if (pathname === "/api/upload" && req.headers.has("x-vercel-signature")) return NextResponse.next();
-  const protectedPath = pathname.startsWith("/admin") || pathname.startsWith("/api/analytics") || (isWrite && WRITE_PATHS.some((p) => pathname.startsWith(p)));
-  if (!protectedPath || isAdminRequest(req.headers)) return NextResponse.next();
+  const page = pathname.startsWith("/admin");
+  const protectedPath = page || pathname.startsWith("/api/analytics") || (isWrite && WRITE_PATHS.some((p) => pathname.startsWith(p)));
+  if (!protectedPath || (await isAdminRequest(req.headers))) return NextResponse.next();
 
-  return new NextResponse("Authentication required", { status: 401, headers: { "WWW-Authenticate": 'Basic realm="a54 editorial"' } });
+  if (page) {
+    // Send editors to the sign-in drawer, then back to the page they wanted.
+    const url = req.nextUrl.clone();
+    url.pathname = "/";
+    url.search = `?next=${encodeURIComponent(pathname + req.nextUrl.search)}`;
+    url.hash = "admin";
+    return NextResponse.redirect(url);
+  }
+  return NextResponse.json({ error: "Sign in to the a54 back end first" }, { status: 401 });
 }
 
 export const config = {

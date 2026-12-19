@@ -516,3 +516,31 @@ html.home #pageFrame{display:none}
 .nointro .intro{display:none}
 .rbody ul{list-style:disc}.rbody ol{list-style:decimal}
 .dkhtx h1,.cinfo h3,.rhead h3,.pmain h3{font-family:var(--font-sans),system-ui,sans-serif}
+
+/* ---------- Back end sign-in drawer ---------- */
+html.dk #adm{left:var(--sb);right:0;top:0;bottom:0;width:auto;height:auto;max-height:none;border-radius:0;border:0;border-left:1px solid var(--line);transform:translateX(30px);opacity:0;visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s,visibility 0s .35s;box-shadow:none}
+html.dk.adminopen #adm{transform:none;opacity:1;visibility:visible;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.adminopen .scrim{opacity:1;pointer-events:auto}.adminopen #adm{transform:translate(-50%,0)}
+html:not(.dk) #adm{left:0;right:var(--mbar);width:auto;transform:translate(0,105%)}
+html:not(.dk).adminopen #adm{transform:translate(0,0)}
+@media (max-width:1023px){html.dk #adm{left:0;right:var(--mbar);top:auto;width:auto;max-height:88svh;border-radius:28px 28px 0 0;opacity:1;visibility:visible;transform:translate(0,105%)}html.dk.adminopen #adm{transform:translate(0,0)}}
+html.dk #adm .dbody{width:100%;max-width:560px;margin:0 auto}
+.admhero{display:grid;gap:14px;justify-items:center;text-align:center;padding:10px 0 18px}
+.admhero img{width:150px;height:auto}
+.admhero p{margin:0;color:var(--mute);font-size:14px;line-height:1.5;max-width:420px}
+.admform{display:grid;gap:12px;margin-bottom:16px}
+.admform label{display:grid;gap:6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.admform input{min-height:50px;border-radius:16px;border:1px solid var(--line);background:rgb(var(--ink)/.05);color:rgb(var(--ink));padding:0 16px;font:inherit;font-size:16px;letter-spacing:0;text-transform:none}
+.admform input:focus{outline:2px solid rgb(var(--accent));outline-offset:1px}
+.admgo{min-height:52px;border-radius:999px;border:0;background:rgb(var(--accent));color:rgb(var(--accent-ink));font:inherit;font-weight:800;font-size:16px;cursor:pointer}
+.admgo[disabled]{opacity:.6;cursor:progress}
+.admerr{margin:0;padding:10px 14px;border-radius:12px;background:rgb(var(--down)/.12);color:rgb(var(--down));font-size:14px}
+.admwho{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.admwho .av{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:rgb(var(--accent));color:rgb(var(--accent-ink));flex:none}
+.admwho div{flex:1;display:grid}.admwho b{font-size:17px}.admwho span{font-size:13px;color:var(--mute)}
+.admout{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:rgb(var(--ink));font:inherit;font-weight:700;cursor:pointer}
+#admStats{margin-bottom:16px}
+.admgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.admcard{display:grid;gap:4px;padding:16px;border-radius:20px;border:1px solid var(--line);background:linear-gradient(160deg,rgb(var(--accent)/.16),rgb(var(--ink)/.03));color:rgb(var(--ink));text-decoration:none;transition:transform .15s}
+.admcard:hover{transform:translateY(-2px)}
+.admcard b{font-size:16px}.admcard span{font-size:13px;color:var(--mute)}
