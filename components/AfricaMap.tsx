@@ -186,11 +186,27 @@ export function AfricaMap({ exchanges, stocks }: { exchanges: ExchangeView[]; st
                   onMouseEnter={() => setHover(e.code)}
                   onMouseLeave={() => setHover(null)}
                 >
-                  {e.status === "Open" && (
-                    <circle cx={x} cy={y} r={r} fill="none" stroke="rgb(var(--accent))" strokeWidth="2" opacity="0.8">
-                      <animate attributeName="r" from={r} to={r + 14} dur="2s" repeatCount="indefinite" />
-                      <animate attributeName="opacity" from="0.8" to="0" dur="2s" repeatCount="indefinite" />
-                    </circle>
+                  {e.change24h > 0 ? (
+                    // rising exchange: radiating green beacon
+                    <>
+                      <circle cx={x} cy={y} r={r * 1.25} fill="rgb(var(--up))" opacity="0.18">
+                        <animate attributeName="opacity" values="0.1;0.3;0.1" dur="1.9s" repeatCount="indefinite" />
+                      </circle>
+                      {[0, 0.63, 1.26].map((delay) => (
+                        <circle key={delay} cx={x} cy={y} r={r} fill="none" stroke="rgb(var(--up))" strokeWidth="2.5" opacity="0">
+                          <animate attributeName="r" from={r} to={r + 26} dur="1.9s" begin={`${delay}s`} repeatCount="indefinite" />
+                          <animate attributeName="opacity" values="0.9;0" dur="1.9s" begin={`${delay}s`} repeatCount="indefinite" />
+                          <animate attributeName="stroke-width" values="3;0.5" dur="1.9s" begin={`${delay}s`} repeatCount="indefinite" />
+                        </circle>
+                      ))}
+                    </>
+                  ) : (
+                    e.status === "Open" && (
+                      <circle cx={x} cy={y} r={r} fill="none" stroke="rgb(var(--accent))" strokeWidth="2" opacity="0.8">
+                        <animate attributeName="r" from={r} to={r + 14} dur="2s" repeatCount="indefinite" />
+                        <animate attributeName="opacity" from="0.8" to="0" dur="2s" repeatCount="indefinite" />
+                      </circle>
+                    )
                   )}
                   <circle cx={x} cy={y} r={r} fill={color} fillOpacity={active ? 0.95 : 0.75} stroke={active ? "rgb(var(--ink))" : "rgb(var(--canvas))"} strokeWidth={active ? 3 : 2} />
                   <circle cx={x} cy={y} r={Math.max(2.5, r * 0.22)} fill="rgb(var(--canvas))" opacity="0.7" />

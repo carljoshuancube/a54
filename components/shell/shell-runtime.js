@@ -45,6 +45,17 @@ const flagOf=slug=>A.COUNTRY_BY_SLUG.get(slug)?.flag||'';
 const usd=(v,c)=>v/((D.fxT[c]||{perUsd:1}).perUsd||1);
 const pct=v=>F.fmtPct(v);
 const tone=v=>v>0?'up':v<0?'dn':'';
+/* green (rising) values get a radiating beacon on their arrow */
+function beaconize(){
+  document.querySelectorAll('#a54shell .up:not([data-bcn]),#a54shell .bdg.isup:not([data-bcn])').forEach(el=>{
+    el.dataset.bcn='1';
+    if(el.classList.contains('bdg')){el.classList.add('bcnbox');return}
+    if(!/^(SPAN|SMALL|EM|B|I)$/.test(el.tagName)||el.children.length||el.querySelector('.bcn'))return;
+    const t=el.textContent.replace(/^\s*▲\s*/,'');
+    el.textContent=t;const i=document.createElement('i');i.className='bcn';i.setAttribute('aria-hidden','true');i.textContent='▲';el.prepend(i);
+  });
+}
+{let q=0;new MutationObserver(()=>{if(q)return;q=requestAnimationFrame(()=>{q=0;beaconize()})}).observe(document.getElementById('a54shell')||document.body,{childList:true,subtree:true,characterData:true})}
 const series=(key,last,chg,n=30)=>A.walkSeries(key,last,chg,n,.014);
 
 async function loadData(){
@@ -225,7 +236,7 @@ let curEx=null;
 function renderPgGrid(){
   const open=D.ex.filter(e=>e.status==='Open').length;
   $('pgSub0').textContent=D.ex.length+' African exchanges · '+open+' open now · tap one for its stocks';
-  $('pgGrid').innerHTML=D.ex.map((e,i)=>{const h=exHue(e.code);return '<button class="pga" role="listitem" data-ex="'+e.code+'" style="--i:'+i+'"><span class="pgi" style="--c1:'+h+';--c2:#1a1310"><b>'+esc(e.code)+'</b><span class="bdg" style="background:'+(e.change24h>=0?'rgb(var(--up))':'rgb(var(--down))')+'">'+(e.change24h>=0?'▲':'▼')+'</span></span><span class="l">'+flagOf(e.countrySlug)+' '+esc(e.indexName)+'<small class="'+tone(e.change24h)+'">'+pct(e.change24h)+'</small></span></button>'}).join('');
+  $('pgGrid').innerHTML=D.ex.map((e,i)=>{const h=exHue(e.code);return '<button class="pga" role="listitem" data-ex="'+e.code+'" style="--i:'+i+'"><span class="pgi" style="--c1:'+h+';--c2:#1a1310"><b>'+esc(e.code)+'</b><span class="bdg'+(e.change24h>0?' isup':'')+'" style="background:'+(e.change24h>=0?'rgb(var(--up))':'rgb(var(--down))')+'">'+(e.change24h>=0?'▲':'▼')+'</span></span><span class="l">'+flagOf(e.countrySlug)+' '+esc(e.indexName)+'<small class="'+tone(e.change24h)+'">'+pct(e.change24h)+'</small></span></button>'}).join('');
 }
 $('pgGrid').onclick=e=>{const b=e.target.closest('[data-ex]');if(b)openEx(b.dataset.ex)};
 function showPgHome(){$('pgHome').hidden=false;$('pgCarV').hidden=true;curEx=null;renderPgGrid()}
