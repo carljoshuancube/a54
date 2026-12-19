@@ -184,7 +184,7 @@ function closeAll(){Object.values(VIEWS).forEach(c=>c&&de.classList.remove(c));[
 function setView(v){
   closeAll();if(VIEWS[v])de.classList.add(VIEWS[v]);
   if(v==='news')$('news').setAttribute('aria-hidden','false');
-  if(v==='library')$('lib').setAttribute('aria-hidden','false');
+  if(v==='library'){$('lib').setAttribute('aria-hidden','false');loadVideos()}
   if(v==='you'){$('drawer').setAttribute('aria-hidden','false');renderYou()}
   if(v==='admin'){$('adm').setAttribute('aria-hidden','false');renderAdmin()}
   if(v==='markets'){$('pods').setAttribute('aria-hidden','false');$('pods').inert=false;showPgHome()}
@@ -443,6 +443,34 @@ function renderLib(){
   const pol=[...A.POLICY_UPDATES].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
   $('fresh').innerHTML=pol.map((p,i)=>{const c=A.COUNTRY_BY_SLUG.get(p.countrySlug);return '<button class="row" data-go="country:'+p.countrySlug+'"><span class="rim">'+art({hue:p.impact==='Positive'?'#22a55e':p.impact==='Negative'?'#ef4444':'#64748b',h:400,emoji:c?.flag,emoS:150,emoY:270})+'</span><div><b>'+esc(p.title)+(i<3?'<span class="new">NEW</span>':'')+'</b><span>'+esc(c?.name||'')+' · '+esc(p.category)+' · '+F.fmtDate(p.date)+'</span></div><span class="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span></button>'}).join('');
 }
+/* ---------- TikTok business-news videos (Library) ---------- */
+let vids=null,vidsLoading=false,vi=0;
+const dur=s=>s?Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0'):'';
+const compact=n=>n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M':n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,'')+'K':String(n||0);
+async function loadVideos(){
+  if(vids||vidsLoading)return;vidsLoading=true;
+  try{const r=await fetch('/api/videos');const j=await r.json();vids=j.videos||[];
+    if(!vids.length){$('tkSec').hidden=true;return}
+    const today=j.day===new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Lusaka'}).format(new Date());
+    $('tkDay').textContent=(today?"Today's ":'Latest ')+vids.length+' videos'+(today?'':' · '+F.fmtDate(j.day+'T12:00:00Z',{day:'2-digit',month:'short'}));
+    $('vcar').innerHTML=vids.map((v,i)=>'<button class="vt" data-vid="'+i+'" aria-label="Play: '+esc(v.caption.slice(0,80))+'"><img src="/api/videos/cover/'+esc(v.id)+'" alt="" loading="lazy" onerror="this.style.opacity=0"><span class="vtp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>'+(v.durationSec?'<span class="vtd">'+dur(v.durationSec)+'</span>':'')+'<span class="vti"><b>@'+esc(v.author)+'</b><span>'+esc(v.caption.replace(/#\S+/g,'').trim()||'Watch on TikTok')+'</span><small>▶ '+compact(v.plays)+' views</small></span></button>').join('');
+    $('tkSec').hidden=false;
+  }catch(e){$('tkSec').hidden=true}finally{vidsLoading=false}
+}
+$('vcar').onclick=e=>{const b=e.target.closest('[data-vid]');if(b)openVideo(+b.dataset.vid)};
+$('vcarL').onclick=()=>scrollCar('vcar',-1);$('vcarR').onclick=()=>scrollCar('vcar',1);
+function openVideo(i){
+  if(!vids||!vids.length)return;vi=(i+vids.length)%vids.length;const v=vids[vi];
+  stopVoice();
+  $('tkvFrame').innerHTML='<iframe src="https://www.tiktok.com/player/v1/'+encodeURIComponent(v.id)+'?autoplay=1&loop=1&music_info=1&description=1&rel=0&native_context_menu=1&closed_caption=1" title="TikTok video by @'+esc(v.author)+'" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
+  $('tkvA').textContent='@'+v.author;$('tkvN').textContent=(vi+1)+' of '+vids.length;$('tkvOpen').href=v.url;
+  const el=$('tkv');if(!el.classList.contains('on')){el.classList.add('on');el.setAttribute('aria-hidden','false');try{if(el.requestFullscreen&&!matchMedia('(pointer:coarse)').matches)el.requestFullscreen().catch(()=>{})}catch(e){}}
+}
+function closeVideo(){const el=$('tkv');el.classList.remove('on');el.setAttribute('aria-hidden','true');$('tkvFrame').innerHTML='';try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+$('tkvX').onclick=closeVideo;$('tkvPrev').onclick=()=>openVideo(vi-1);$('tkvNext').onclick=()=>openVideo(vi+1);
+document.addEventListener('keydown',e=>{if(!$('tkv').classList.contains('on'))return;if(e.key==='Escape'){e.stopImmediatePropagation();closeVideo()}if(e.key==='ArrowDown'||e.key==='ArrowRight')openVideo(vi+1);if(e.key==='ArrowUp'||e.key==='ArrowLeft')openVideo(vi-1)},true);
+{let y0=null;$('tkv').addEventListener('touchstart',e=>{if(e.target.closest('.tkvtop'))return;y0=e.touches[0].clientY},{passive:true});$('tkv').addEventListener('touchend',e=>{if(y0===null)return;const dy=e.changedTouches[0].clientY-y0;y0=null;if(Math.abs(dy)>60)openVideo(vi+(dy<0?1:-1))},{passive:true})}
+
 $('pq').oninput=()=>{
   const q=$('pq').value.trim().toLowerCase();const box=$('sres');if(!q){box.hidden=true;box.innerHTML='';return}
   const tools=Object.entries(TOOLS).filter(([k,t])=>(t.t+' '+t.s).toLowerCase().includes(q)).map(([k,t])=>'<button class="row" data-go="tool:'+k+'"><span class="rim">'+art({h:400,...t.cov,big:t.cov.big,bigS:120,bigY:200})+'</span><div><b>'+esc(t.t)+'</b><span>Tool · '+esc(t.s)+'</span></div></button>');
