@@ -952,3 +952,86 @@ html.dk.navx .gscrim{opacity:1;pointer-events:auto;background:rgb(0 0 0/.18)}
 .a10 .aorb i{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;font-style:normal;font-size:22px;background:var(--c);box-shadow:0 8px 20px rgb(0 0 0/.5);animation:atOrb 10s linear infinite;--a0:var(--a)}
 @keyframes atOrb{from{transform:rotate(var(--a)) translateX(92px) rotate(calc(-1 * var(--a)))}to{transform:rotate(calc(var(--a) + 360deg)) translateX(92px) rotate(calc(-1 * var(--a) - 360deg))}}
 @media (prefers-reduced-motion:reduce){.ats,.atbox{transition:none}.atart *{animation:none!important;opacity:1!important;stroke-dashoffset:0!important}}
+
+/* ---------- animated chart in the stock player ---------- */
+.plchart{position:relative;z-index:2;flex:1;min-height:150px;margin:calc(64px + env(safe-area-inset-top)) 0 8px;width:min(760px,100%);align-self:center;padding:0 6px}
+.plchart svg{display:block;overflow:visible}
+.plchart .pg{stroke:#fff;stroke-opacity:.07}
+.plchart .pbase{stroke:#fff;stroke-opacity:.28;stroke-dasharray:4 6}
+.plchart .pline{fill:none;stroke-width:3.5;stroke-linejoin:round;stroke-linecap:round}
+.plchart .pglow{fill:none;stroke-width:8;stroke-opacity:.55;stroke-linejoin:round;stroke-linecap:round}
+.plchart .phair{stroke:#fff;stroke-opacity:.18;stroke-dasharray:3 4}
+.plchart .pring{animation:plRing 1.6s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes plRing{0%{transform:scale(.6);opacity:.6}100%{transform:scale(2.2);opacity:0}}
+.plchart .ptag text{font:700 13px var(--font-sans),sans-serif;fill:#0b0806;font-variant-numeric:tabular-nums}
+.plchart .pday{font:600 11px var(--font-sans),sans-serif;fill:#fff;fill-opacity:.5}
+.plchart .pmk{opacity:0;transform:translateY(6px);transition:opacity .35s,transform .35s;transform-box:fill-box}
+.plchart .pmk.on{opacity:1;transform:none}
+.plchart .pmk circle{fill:#0b0806;stroke-width:3}.plchart .pmk.hi circle{stroke:#34d399}.plchart .pmk.lo circle{stroke:#f87171}
+.plchart .pmk text{font:700 11.5px var(--font-sans),sans-serif;fill:#fff;fill-opacity:.85;font-variant-numeric:tabular-nums}
+.placts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+.placts .plsave{margin:0}
+.plcmp{display:flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:999px;border:1px solid rgb(255 255 255/.25);background:rgb(255 255 255/.08);color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer}
+.plcmp:hover{background:rgb(255 255 255/.16)}
+.plcmp svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+@media (max-height:720px){.player .pmain{gap:6px}.plchart{min-height:120px}.placts{margin-top:8px}}
+
+/* ---------- compare stocks ---------- */
+.cmpopen{display:flex;align-items:center;gap:14px;width:100%;margin:0 0 14px;padding:12px 14px;border-radius:18px;border:1px solid rgb(var(--accent)/.4);background:linear-gradient(90deg,rgb(var(--accent)/.16),rgb(var(--accent)/.03));color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.cmpopen:hover{background:rgb(var(--accent)/.22)}
+.cmpsw{flex:none;width:64px;height:40px;border-radius:12px;background:#0d0907;display:grid;place-items:center}
+.cmpsw svg{width:54px;height:30px;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.cmpsw path{stroke-dasharray:90;stroke-dashoffset:90;animation:cmpDash 2.4s ease forwards infinite}
+.cmpsw path:nth-child(2){animation-delay:.25s}.cmpsw path:nth-child(3){animation-delay:.5s}
+@keyframes cmpDash{0%{stroke-dashoffset:90}55%,100%{stroke-dashoffset:0}}
+.cmpopen>span:nth-child(2){flex:1;display:grid;gap:2px}.cmpopen b{font-size:16px}.cmpopen small{font-size:12.5px;color:rgb(var(--muted))}
+.cmpgo{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.cmpm{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:12px;background:rgb(0 0 0/.6);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+.cmpm.on{opacity:1;visibility:visible}
+.cmpbox{position:relative;width:min(860px,100%);height:min(820px,calc(100dvh - 24px));display:flex;flex-direction:column;gap:10px;padding:16px;border-radius:26px;background:#140e0b;border:1px solid rgb(255 255 255/.1);color:#f6eee6;box-shadow:0 30px 80px rgb(0 0 0/.6);transform:translateY(18px);transition:transform .4s cubic-bezier(.2,.9,.25,1.15)}
+.cmpm.on .cmpbox{transform:none}
+.cmph{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.cmph h3{margin:0;font-size:22px;font-weight:800}.cmph p{margin:2px 0 0;font-size:13px;color:#a8988b}
+.cmph .x{width:40px;height:40px;border-radius:50%;border:1px solid rgb(255 255 255/.15);background:rgb(255 255 255/.06);color:#fff;font-size:22px;cursor:pointer;flex:none}
+.cmpchips{display:flex;flex-wrap:wrap;gap:8px}
+.cmpchip{display:inline-flex;align-items:center;gap:7px;padding:6px 6px 6px 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--c) 60%,transparent);background:color-mix(in srgb,var(--c) 14%,transparent);font-size:13px;animation:cmpIn .35s cubic-bezier(.2,1.4,.4,1) both}
+.cmpchip i{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c)}
+.cmpchip small{color:#a8988b;font-size:11px}.cmpchip em{font-style:normal;font-weight:700;font-size:12px}
+.cmpchip button{width:24px;height:24px;border-radius:50%;border:0;background:rgb(255 255 255/.1);color:#fff;font-size:15px;line-height:1;cursor:pointer}
+.cmpchip button:hover{background:rgb(255 255 255/.25)}
+.cmpplus{padding:6px 14px;border-radius:999px;border:1px dashed rgb(255 255 255/.3);background:none;color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.cmpplus small{color:#a8988b;font-weight:500;margin-left:4px}
+@keyframes cmpIn{from{transform:scale(.6);opacity:0}}
+.cmpchart{position:relative;flex:1;min-height:200px;border-radius:18px;background:radial-gradient(80% 90% at 50% 0%,rgb(var(--accent)/.08),transparent 70%),#0d0907;border:1px solid rgb(255 255 255/.06);touch-action:none;overflow:hidden}
+.cmpchart svg{display:block;cursor:crosshair}
+.cmpchart .cg{stroke:#fff;stroke-opacity:.07}.cmpchart .cg.z{stroke-opacity:.35;stroke-dasharray:4 5}
+.cmpchart .cy{font:600 11px var(--font-sans),sans-serif;fill:#fff;fill-opacity:.5;font-variant-numeric:tabular-nums}
+.cmpchart .cl{fill:none;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0;filter:drop-shadow(0 0 4px rgb(0 0 0/.6))}
+.cmpchart .cl.anim{stroke-dashoffset:1;animation:cmpDraw 1.7s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes cmpDraw{to{stroke-dashoffset:0}}
+.cmpchart .chd{offset-rotate:0deg;offset-distance:100%;stroke:#0b0806;stroke-width:2}
+.cmpchart .chd.anim{offset-distance:0%;animation:cmpHead 1.7s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes cmpHead{to{offset-distance:100%}}
+.cmpchart .cel text{font:600 12px var(--font-sans),sans-serif;font-variant-numeric:tabular-nums}
+.cmpchart .cel.anim{opacity:0;animation:atIn .4s forwards}
+.cmpchart .cx line{stroke:#fff;stroke-opacity:.4;stroke-dasharray:3 4}
+.cmpempty{margin:auto;position:absolute;inset:0;display:grid;place-items:center;color:#a8988b;font-size:14px}
+.cmptip{position:absolute;z-index:3;min-width:150px;padding:10px 12px;border-radius:14px;background:rgb(12 9 7/.92);border:1px solid rgb(255 255 255/.14);box-shadow:0 12px 30px rgb(0 0 0/.5);font-size:12.5px;display:grid;gap:4px;pointer-events:none}
+.cmptip b{font-size:12px;color:#a8988b}
+.cmptip span{display:flex;align-items:center;gap:7px}.cmptip i{width:8px;height:8px;border-radius:50%}
+.cmptip em{margin-left:auto;font-style:normal;font-weight:700;font-variant-numeric:tabular-nums}
+.cmpbar{display:flex;align-items:center;gap:12px;font-size:12.5px;color:#a8988b}
+.cmpbar button{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid rgb(255 255 255/.18);background:rgb(255 255 255/.06);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.cmpbar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.cmpadd{display:grid;grid-template-rows:auto 1fr;gap:8px;height:32%;min-height:130px;flex:none}
+.cmpchip em.cu,.cmpres em.cu,.cmptip em.cu{color:#34d399}.cmpchip em.cd,.cmpres em.cd,.cmptip em.cd{color:#f87171}
+.cmpadd .srch input{color:#fff;background:rgb(255 255 255/.06);border-color:rgb(255 255 255/.14)}.cmpadd .srch svg{stroke:#a8988b}
+.cmpres{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;align-content:start;overscroll-behavior:contain}
+.cmpres button{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;min-height:48px;padding:6px 12px;border-radius:12px;border:1px solid rgb(255 255 255/.08);background:rgb(255 255 255/.04);color:#fff;font:inherit;text-align:left;cursor:pointer}
+.cmpres button:hover:not(:disabled){background:rgb(var(--accent)/.16);border-color:rgb(var(--accent)/.5)}
+.cmpres button:disabled{opacity:.4;cursor:not-allowed}
+.cmpres b{font-size:13px}.cmpres span{font-size:12.5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.cmpres small{display:block;font-size:11px;color:#a8988b}
+.cmpres em{font-style:normal;font-size:11.5px;font-weight:700}
+.cmpnote{grid-column:1/-1;margin:0;font-size:12.5px;color:#a8988b}
+@media (max-width:600px){.cmpbox{padding:12px;border-radius:22px}.cmph h3{font-size:19px}.cmpbar span{display:none}.cmpadd{height:30%}.cmpchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:2px 12px}.cmpchips::-webkit-scrollbar{display:none}.cmpchip,.cmpplus{flex:none}.cmpchart .cel text{font-size:11px}}
+@media (prefers-reduced-motion:reduce){.cmpchart .anim{animation:none!important;opacity:1!important;stroke-dashoffset:0!important;offset-distance:100%!important}}
