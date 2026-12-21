@@ -83,6 +83,7 @@ export const SHELL_MARKUP = String.raw`
     <button class="tab gi" data-v="admin" data-tip="Back end" id="admTab"><span class="ic"><svg viewBox="0 0 24 24"><rect x="4.5" y="10.5" width="15" height="10" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/><circle cx="12" cy="15.5" r="1.3"/></svg><span class="badge" id="admBadge" hidden></span></span><span class="gl"><span id="admTabT">Sign in</span></span></button>
   </div>
   <div class="gfoot">
+    <button class="gi" type="button" id="gTour" data-tip="Tour"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><span class="gl">Take the tour</span></button>
     <button class="gi" type="button" id="dkPal" data-tip="Colours"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 1 0 0 20c1 0 1.7-.8 1.7-1.7 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.8-1.7 1.7-1.7h2A5.4 5.4 0 0 0 22 11c0-5-4.5-9-10-9z"/></svg></span><span class="gl">Colours</span></button>
     <button class="gi gnight" type="button" id="gNight" role="switch" aria-checked="true" data-tip="Night mode"><span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span><span class="gl">Night mode</span><span class="gsw" aria-hidden="true"></span></button>
     <button class="gacct" id="dkAcct" type="button" data-tip="Your portfolio"><span class="dkav" id="dkAv">GI</span><span class="gl"><b id="dkAccT">Guest investor</b><small id="dkAccS">Portfolio · watchlist</small></span></button>
@@ -192,6 +193,7 @@ export const SHELL_MARKUP = String.raw`
       <div class="fxside"><label for="fxCur">You get</label><div class="fxin"><b id="fxOut">0</b><select id="fxCur" aria-label="Currency"></select></div></div>
       <p class="fxrate" id="fxRate"></p>
     </div>
+    <button class="fxshare" id="fxShare" type="button"><svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg><span>Share rates as an image<small>9:16 JPEG for WhatsApp · pick 5 to 10 currencies</small></span></button>
     <div class="fxhi" id="fxHi"></div>
     <div class="fxtools">
       <label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="fxQ" type="search" placeholder="Search currency or country" aria-label="Search currencies"></label>
@@ -289,6 +291,51 @@ export const SHELL_MARKUP = String.raw`
     <button class="shsave" id="shSave" type="button"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span id="shSaveT">Save image</span></button>
     <div class="shb"><button id="shCopy">Copy caption</button><a class="wa" id="shWa" href="https://wa.me/" target="_blank" rel="noopener">WhatsApp</a></div>
     <p class="shs" id="shS">1080 × 1920 · on a phone you can also press and hold the picture</p>
+  </div>
+</div>
+<div class="shm fxp" id="fxp" role="dialog" aria-modal="true" aria-labelledby="fxpT" aria-hidden="true">
+  <div class="shc fxpc">
+    <h4><span id="fxpT">Which currencies?</span><button class="x" id="fxpX" aria-label="Close">×</button></h4>
+    <p class="fxpn" id="fxpN" aria-live="polite"></p>
+    <label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="fxpQ" type="search" placeholder="Search currency or country" aria-label="Search currencies"></label>
+    <div class="fxpl" id="fxpL" role="group" aria-label="Currencies"></div>
+    <div class="fxpa"><button type="button" id="fxpClear">Clear</button><button type="button" class="shsave" id="fxpGo">Make image</button></div>
+  </div>
+</div>
+<!-- ============ website tour (10 slides) ============ -->
+<div class="atour" id="atour" role="dialog" aria-modal="true" aria-label="a54 website tour" aria-hidden="true">
+  <div class="atbox">
+    <div class="attop"><div class="atbars" id="atBars"></div><button class="atskip" id="atSkip" type="button">Skip tour</button></div>
+    <div class="atview" id="atView">
+      <section class="ats"><div class="atart a1"><svg class="amap" id="atMap" viewBox="-20 -6 860 760" aria-hidden="true"></svg><img class="alogo" src="/a54-logo-gold.png" alt=""></div>
+        <div class="attxt"><span class="k">Welcome</span><h2>This is <em>a54</em>, Africa's markets in one place</h2><p>54 countries, 15 stock exchanges, currencies, news and tools. Here is a quick look around. It takes under a minute.</p></div></section>
+      <section class="ats"><div class="atart a2"><div class="arow r1" id="atTk1"></div><div class="arow r2" id="atTk2"></div><div class="arow r3" id="atTk3"></div></div>
+        <div class="attxt"><span class="k">Live tickers</span><h2>Prices that <em>keep moving</em></h2><p>Stock prices run along the top of the home page and headlines along the bottom. Green arrows pulse when a price is rising.</p></div></section>
+      <section class="ats"><div class="atart a3"><div class="agrid" id="atEx"></div></div>
+        <div class="attxt"><span class="k">Markets</span><h2>15 exchanges, <em>every listed stock</em></h2><p>Open Markets to see each exchange, from the JSE to the NGX and LuSE. Tap any stock for its price, its move today and its 30-day chart.</p></div></section>
+      <section class="ats"><div class="atart a4"><svg viewBox="0 0 320 200" class="achart" aria-hidden="true"><defs><linearGradient id="atFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".45"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs>
+          <path class="afill" d="M10 150 L40 138 L70 146 L100 120 L130 128 L160 96 L190 104 L220 70 L250 82 L280 46 L310 54 L310 190 L10 190Z" fill="url(#atFill)"/>
+          <path class="aline" d="M10 150 L40 138 L70 146 L100 120 L130 128 L160 96 L190 104 L220 70 L250 82 L280 46 L310 54"/>
+          <g class="amk hi"><circle cx="280" cy="46" r="7"/><text x="280" y="30">High</text></g><g class="amk lo"><circle cx="10" cy="150" r="7"/><text x="22" y="172">Low</text></g></svg>
+          <span class="asave">⬇ Save chart for WhatsApp</span></div>
+        <div class="attxt"><span class="k">Stock charts</span><h2>See the trend, <em>share the chart</em></h2><p>Each stock has a 30-day chart with its high and low marked. Save it as a JPEG with the date and time, ready for WhatsApp.</p></div></section>
+      <section class="ats"><div class="atart a5"><div class="aconv"><div class="aside"><small>You have</small><b>$100</b></div><span class="aswap">⇄</span><div class="aside"><small>You get</small><b id="atFxV">1,735</b><em id="atFxC">ZAR</em></div></div>
+          <div class="afxrows" id="atFxRows"></div></div>
+        <div class="attxt"><span class="k">Exchange rates</span><h2>The dollar against <em>42 currencies</em></h2><p>Convert any amount, see which currencies are strongest this year, and search by country. It is in the menu under Exchange rates.</p></div></section>
+      <section class="ats"><div class="atart a6"><div class="aphone"><div class="acard" id="atCard"><img src="/a54-logo-gold.png" alt=""><b>US dollar vs Africa</b></div></div><span class="awa">✓ WhatsApp</span><div class="achips" id="atChips"></div></div>
+        <div class="attxt"><span class="k">Share rates</span><h2>Your rates as a <em>9:16 picture</em></h2><p>Pick 5 to 10 currencies and a54 makes a phone-sized JPEG with the a54 logo, the date and today's moves, ready for your WhatsApp Status.</p></div></section>
+      <section class="ats"><div class="atart a7"><div class="anews" id="atNews"></div></div>
+        <div class="attxt"><span class="k">Newsroom</span><h2>Market news, <em>read or listen</em></h2><p>Fresh stories on African business and markets. Read them, listen to them, or save a branded story picture to share.</p></div></section>
+      <section class="ats"><div class="atart a8" id="atSeries"><span class="aday" id="atDay">Day 1 of 21</span></div>
+        <div class="attxt"><span class="k">Learn</span><h2>The 21-Day <em>African Investor Series</em></h2><p>One simple lesson a day on how stocks, shares and African exchanges work, from Carl Joshua Ncube. Find it in News.</p></div></section>
+      <section class="ats"><div class="atart a9"><div class="astrip" id="atStrip"></div></div>
+        <div class="attxt"><span class="k">Library</span><h2>Business news <em>in short videos</em></h2><p>The Library has the latest African business-news clips. Swipe through them and play them full screen.</p></div></section>
+      <section class="ats"><div class="atart a10"><div class="aorb"><span class="ahub"><img src="/a54-logo-gold.png" alt=""></span><i style="--a:0deg;--c:#3b82f6">📊</i><i style="--a:72deg;--c:#22c55e">🗺️</i><i style="--a:144deg;--c:#a855f7">🌍</i><i style="--a:216deg;--c:#ec4899">🏠</i><i style="--a:288deg;--c:#f59e0b">⭐</i></div></div>
+        <div class="attxt"><span class="k">Tools &amp; you</span><h2>Tools, watchlist <em>and live mode</em></h2><p>Use the stock screener, the Africa map, 54 country profiles and the mortgage calculator. Star stocks for your watchlist, and tap Go live for streaming prices.</p></div></section>
+    </div>
+    <div class="atnav"><span class="atn" id="atNum">1 / 10</span>
+      <button class="atback" id="atBack" type="button" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
+      <button class="atnext" id="atNext" type="button">Next</button></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

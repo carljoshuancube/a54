@@ -10,6 +10,7 @@ import { toFxTable } from "@/lib/fx";
 import type { Article, Commodity, ExchangeView, FxQuote, Stock } from "@/lib/types";
 import { walkSeries } from "@/lib/utils";
 import { drawStockChart, stockCaption, stockFileName } from "@/lib/stock-chart-image";
+import { drawFxCard, fxCaption, fxFileName, FX_MAX, FX_MIN } from "@/lib/fx-card-image";
 import { drawStoryCard, saveCanvas, storyFileName } from "@/lib/story-card";
 import { embedVideosInHtml, videoEmbedHtml } from "@/lib/video";
 import { track } from "../StoryTracker";
@@ -76,6 +77,11 @@ export function AppShell({ initial, children }: { initial: ShellInitial; childre
       stockChart: drawStockChart,
       stockCaption,
       stockFileName,
+      fxCard: drawFxCard,
+      fxCaption,
+      fxFileName,
+      FX_MIN,
+      FX_MAX,
       getArticle: async (slug: string) => {
         const res = await fetch(`/api/articles/${encodeURIComponent(slug)}`, { cache: "no-store" });
         return res.ok ? ((await res.json()).article as Article) : null;
