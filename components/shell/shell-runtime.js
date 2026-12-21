@@ -85,8 +85,8 @@ function intro(){
   let t0=performance.now();const dur=3600;
   const step=now=>{const p=Math.min(1,(now-t0)/dur);$('introProg').style.width=(p*100)+'%';if(p<1)requestAnimationFrame(step);else $('intro').classList.add('ready')};
   requestAnimationFrame(step);
-  if(de.classList.contains('nointro')){$('intro').hidden=true;route();return}
-  const go=()=>{try{sessionStorage.setItem('a54-intro','1')}catch(e){}$('intro').classList.add('gone');setTimeout(()=>$('intro').hidden=true,900);route()};
+  if(de.classList.contains('nointro')){$('intro').hidden=true;route();maybeTour(1400);return}
+  const go=()=>{try{sessionStorage.setItem('a54-intro','1')}catch(e){}$('intro').classList.add('gone');setTimeout(()=>$('intro').hidden=true,900);route();maybeTour(1000)};
   $('enterBtn').onclick=go;
   document.addEventListener('keydown',function k(e){if(e.key==='Enter'&&!$('intro').hidden&&!$('intro').classList.contains('gone')){go();document.removeEventListener('keydown',k)}});
 }
@@ -248,7 +248,7 @@ $('gsb').addEventListener('pointerover',e=>{const el=e.target.closest('[data-tip
   gTip.style.top=(r.top+r.height/2)+'px';if(left){gTip.style.left=(r.right+14)+'px';gTip.style.right=''}else{gTip.style.right=(innerWidth-r.left+14)+'px';gTip.style.left=''}gTip.classList.add('on')});
 $('gsb').addEventListener('pointerleave',hideTip);
 function closeOverlays(){['reader','player'].forEach(id=>{$(id).classList.remove('on');$(id).setAttribute('aria-hidden','true')});stopVoice();stopReplay()}
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('tpop').hidden){$('tpop').hidden=true;return}if($('shm').classList.contains('on')){closeShare();return}
+document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$('tpop').hidden){$('tpop').hidden=true;return}if($('fxp').classList.contains('on')){closeFxPick();return}if($('shm').classList.contains('on')){closeShare();return}
   if($('reader').classList.contains('on')||$('player').classList.contains('on')){closeOverlays();setHash(view==='home'?'':view);return}if(view!=='home')go('home')});
 function route(){const h=location.hash.slice(1);
   if(h.startsWith('story-'))return openStory(h.slice(6));
@@ -400,6 +400,98 @@ $('fxCur').onchange=()=>{fxCur=$('fxCur').value;renderFx()};
 $('fxSwap').onclick=()=>{fxRev=!fxRev;$('fxSwap').classList.toggle('rev',fxRev);fxConvert()};
 $('fxQ').oninput=renderFx;
 $('fxSort').onclick=e=>{const b=e.target.closest('button');if(!b)return;fxSort=b.dataset.s;$('fxSort').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));renderFx()};
+/* ---------- website tour (10 slides) ---------- */
+const TOUR_KEY='a54-tour-done';
+const atSlides=[...document.querySelectorAll('#atour .ats')],AT_N=atSlides.length;
+let atCur=0,atTimers=[],atBuilt=false,atLast=null;
+function atBuild(){
+  if(atBuilt)return;atBuilt=true;
+  $('atMap').innerHTML='<path class="land" d="'+pth(MAIN)+'"/><path class="land2" d="'+pth(MADA)+'"/>'+Object.entries(SITES).map(([c,[a,b]],i)=>'<circle class="pr" cx="'+px(a)+'" cy="'+py(b)+'" r="7" style="animation-delay:'+(1.8+i*.15)+'s"/><circle class="pt" cx="'+px(a)+'" cy="'+py(b)+'" r="8" style="animation-delay:'+(1+i*.1)+'s"/>').join('');
+  const st=(D.stocks||[]).slice(0,30);
+  const chip=x=>'<span><b>'+esc(x.ticker)+'</b><small>'+F.fmtNumber(x.price,2)+'</small><em class="'+(x.change24h>=0?'u':'d')+'">'+(x.change24h>=0?'▲':'▼')+' '+F.fmtNumber(Math.abs(x.change24h),2)+'%</em></span>';
+  const fake=[['NPN',5646,1.03],['MTN',152,-.4],['DANGCEM',480,2.1],['SCOM',27.4,.8],['CIB',81.2,-1.2],['ZCCM',42,1.7],['GFI',743,2.43],['SBK',231,.35],['ATW',590,-.6],['DELTA',1.12,1.1]].map(([t,p,c])=>({ticker:t,price:p,change24h:c}));
+  const src=st.length>=10?st:fake;
+  ['atTk1','atTk2','atTk3'].forEach((id,k)=>{const part=src.slice(k*3).concat(src.slice(0,k*3)).slice(0,10).map(chip).join('');$(id).innerHTML=part+part});
+  const ex=(D.ex||[]).slice(0,15);
+  const exs=ex.length?ex.map(e=>({c:e.code,v:e.change24h!=null?e.change24h:(e.indexChange||0)})):['JSE','NGX','NSE','GSE','BRVM','EGX','CSE','ZSE','VFEX','LuSE','BSE','SEM','DSE','USE','RSE'].map((c,i)=>({c,v:[.8,-.3,.5,1.2,.2,-.6,.4,1.6,.9,2.1,-.2,.3,.1,-.4,.6][i]}));
+  $('atEx').innerHTML=exs.map((e,i)=>'<b class="'+(e.v>=0?'u':'d')+'" style="animation-delay:'+(i*.06)+'s">'+esc(e.c)+'<small>'+(e.v>=0?'▲':'▼')+' '+F.fmtNumber(Math.abs(e.v||0),2)+'%</small></b>').join('');
+  const fxs=['ZAR','NGN','KES','ZMW','GHS'].map(c=>D.fxT[c]).filter(Boolean);
+  $('atFxRows').innerHTML=fxs.slice(0,3).map((q,i)=>'<div style="animation-delay:'+(.3+i*.15)+'s"><span>'+fxFlag(q.code).replace(/<small>.*<\/small>/,'')+' '+q.code+'</span><span>'+fxNum(q.perUsd)+'</span><span style="color:'+(q.ytdChange>=0?'#34d399':'#f87171')+'">'+(q.ytdChange>=0?'▲':'▼')+' '+F.fmtNumber(Math.abs(q.ytdChange),1)+'%</span></div>').join('');
+  const card=['ZAR','NGN','KES','ZMW','GHS','EGP','MAD'].map(c=>D.fxT[c]).filter(Boolean);
+  $('atCard').insertAdjacentHTML('beforeend',card.map((q,i)=>'<i style="animation-delay:'+(.4+i*.18)+'s"><span>'+q.code+'</span><span>'+fxNum(q.perUsd)+'</span><em class="'+(q.change24h<0?'d':'')+'">'+(q.change24h>=0?'▲':'▼')+'</em></i>').join(''));
+  $('atChips').innerHTML=card.slice(0,5).map((q,i)=>'<span style="animation-delay:'+(i*.12)+'s">✓ '+q.code+'</span>').join('');
+  const arts=(D.arts||[]).filter(a=>a.coverImage).slice(0,3);
+  const nw=arts.map(a=>({t:a.headline,img:a.coverImage,c:a.category})).concat([{t:'Day 1 of 21: Stocks, shares and stock exchanges',img:'/series/day-01.jpg',c:'Investor Series'},{t:'Day 2 of 21: Market lingo made simple',img:'/series/day-02.jpg',c:'Investor Series'},{t:'Day 3 of 21: Dividends explained',img:'/series/day-03.jpg',c:'Investor Series'}]).slice(0,3);
+  $('atNews').innerHTML=nw.map((a,i)=>'<div style="animation-delay:'+(i*.2)+'s"><i style="background-image:url(\''+String(a.img).replace(/'/g,'%27')+'\')"></i><span><b>'+esc(String(a.t).slice(0,70))+'</b><small>'+esc(a.c||'News')+(i===0?' · listening <span class="eq"><u></u><u style="animation-delay:.2s"></u><u style="animation-delay:.4s"></u></span>':'')+'</small></span></div>').join('');
+  $('atSeries').insertAdjacentHTML('afterbegin',[[-96,-12],[-48,-6],[0,0],[48,6],[96,12]].map(([x,r],i)=>'<div class="abn" style="--x:'+x+'px;--r:'+r+'deg;z-index:'+(3-Math.abs(i-2))+';background-image:url(/series/day-0'+(i+1)+'.jpg);animation-delay:'+(i*.12)+'s"></div>').join(''));
+  const vc=['#7c2d12','#14532d','#1e3a8a','#581c87'],vt=['Copper boom in Zambia','Nigeria fintech funding','Kenya power exports','JSE week ahead'];
+  const v=vc.map((c,i)=>'<div style="background:linear-gradient(180deg,'+c+',#0b0806)">'+vt[i]+'</div>').join('');$('atStrip').innerHTML=v+v;
+  $('atBars').innerHTML=atSlides.map(()=>'<i></i>').join('');
+}
+function atClear(){atTimers.forEach(clearInterval);atTimers=[]}
+function atLive(i){
+  atClear();
+  if(i===4){const cs=['ZAR','NGN','KES','ZMW','GHS','EGP'].filter(c=>D.fxT[c]);let k=0;const tick=()=>{const q=D.fxT[cs[k%cs.length]];if(!q)return;$('atFxV').textContent=fxNum(100*q.perUsd);$('atFxC').textContent=q.code;$('atFxV').classList.remove('atflash');void $('atFxV').offsetWidth;$('atFxV').classList.add('atflash');k++};tick();atTimers.push(setInterval(tick,1300))}
+  if(i===7){let d=1;$('atDay').textContent='Day 1 of 21';atTimers.push(setInterval(()=>{d=d%21+1;$('atDay').textContent='Day '+d+' of 21'},450))}
+}
+function atShow(i){
+  i=Math.max(0,Math.min(AT_N-1,i));
+  atSlides.forEach((s,k)=>{s.classList.toggle('on',k===i);s.classList.toggle('prev',k<i);s.setAttribute('aria-hidden',String(k!==i))});
+  const art=atSlides[i].querySelector('.atart');art.style.display='none';void art.offsetWidth;art.style.display='';
+  [...$('atBars').children].forEach((b,k)=>b.classList.toggle('done',k<=i));
+  $('atNum').textContent=(i+1)+' / '+AT_N;$('atBack').disabled=i===0;
+  $('atNext').textContent=i===AT_N-1?'Start exploring':'Next';$('atSkip').hidden=i===AT_N-1;
+  atCur=i;atLive(i);
+}
+function openTour(){atBuild();atLast=document.activeElement;$('atour').classList.add('on');$('atour').setAttribute('aria-hidden','false');atShow(0);setTimeout(()=>$('atNext').focus({preventScroll:true}),350)}
+function closeTour(){store.set(TOUR_KEY,true);atClear();$('atour').classList.remove('on');$('atour').setAttribute('aria-hidden','true');if(atLast&&atLast.focus)atLast.focus({preventScroll:true})}
+function maybeTour(delay){if(store.get(TOUR_KEY,false))return;if(location.pathname.startsWith('/admin'))return;setTimeout(()=>{if(!D.fx.length){setTimeout(()=>maybeTour(0),800);return}if(!$('atour').classList.contains('on'))openTour()},delay)}
+$('atNext').onclick=()=>atCur===AT_N-1?closeTour():atShow(atCur+1);
+$('atBack').onclick=()=>atShow(atCur-1);
+$('atSkip').onclick=closeTour;
+$('gTour').onclick=()=>{if(window.matchMedia('(max-width:1023px)').matches&&typeof setNav==='function')setNav(false,false);openTour()};
+$('atour').addEventListener('keydown',e=>{
+  if(e.key==='Escape'){e.stopPropagation();closeTour()}else if(e.key==='ArrowRight')atShow(atCur+1);else if(e.key==='ArrowLeft')atShow(atCur-1);
+  else if(e.key==='Tab'){const f=[...$('atour').querySelectorAll('button:not([hidden]):not([disabled])')];const a=f.indexOf(document.activeElement);if(e.shiftKey&&a<=0){e.preventDefault();f[f.length-1].focus()}else if(!e.shiftKey&&a===f.length-1){e.preventDefault();f[0].focus()}}
+});
+{let sx=null,sy=0;$('atView').addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY});$('atView').addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx,dy=e.clientY-sy;sx=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))atShow(atCur+(dx<0?1:-1))})}
+/* FX: pick 5–10 currencies and share them as a 9:16 JPEG */
+const FX_PICK_KEY='a54-fx-share';
+let fxPick=store.get(FX_PICK_KEY,['ZAR','NGN','KES','GHS','EGP','ZMW','BWP','MAD']);
+let fxPickOrder=[];
+function fxPickPaint(resort){
+  const MIN=A.FX_MIN||5,MAX=A.FX_MAX||10,n=fxPick.length,ok=n>=MIN&&n<=MAX;
+  const list=D.fx.filter(x=>x.code!=='USD');
+  const q=$('fxpQ').value.trim().toLowerCase();
+  const rows=list.filter(x=>!q||(x.code+' '+(CUR_NAMES[x.code]||'')+' '+fxCountries(x.code).map(c=>c.name).join(' ')).toLowerCase().includes(q))
+    .sort((a,b)=>(fxPick.includes(b.code)-fxPick.includes(a.code))||(CUR_NAMES[a.code]||a.code).localeCompare(CUR_NAMES[b.code]||b.code));
+  if(resort||!fxPickOrder.length)fxPickOrder=rows.map(x=>x.code);else rows.sort((a,b)=>fxPickOrder.indexOf(a.code)-fxPickOrder.indexOf(b.code));
+  $('fxpL').innerHTML=rows.map(x=>{const on=fxPick.includes(x.code);const k=on?fxPick.indexOf(x.code)+1:'';return '<button type="button" data-pk="'+x.code+'" aria-pressed="'+on+'"'+(!on&&n>=MAX?' disabled':'')+'><i>'+k+'</i><span><b>'+fxFlag(x.code).replace(/<small>.*<\/small>/,'')+' '+x.code+'</b><small>'+esc(CUR_NAMES[x.code]||'')+'</small></span></button>'}).join('')||'<p class="fxpn">No currency matches.</p>';
+  $('fxpN').className='fxpn'+(ok?'':' bad');
+  $('fxpN').innerHTML=n<MIN?'Choose <b>'+MIN+' to '+MAX+'</b> currencies · <b>'+n+' picked</b>, '+(MIN-n)+' more to go':n>MAX?'<b>'+n+' picked</b> · '+MAX+' is the most':'<b>'+n+' picked</b> · up to '+MAX+' · they appear in the order you picked them';
+  $('fxpGo').disabled=!ok;$('fxpGo').textContent=ok?'Make 9:16 image ('+n+')':'Pick '+MIN+' to '+MAX;
+}
+function openFxPick(){$('fxpQ').value='';fxPick=fxPick.filter(c=>D.fxT[c]);fxPickPaint(true);$('fxp').classList.add('on');$('fxp').setAttribute('aria-hidden','false');setTimeout(()=>$('fxpGo').focus(),200)}
+function closeFxPick(){$('fxp').classList.remove('on');$('fxp').setAttribute('aria-hidden','true')}
+$('fxShare').onclick=()=>{if(!D.fx.length){toast('Rates are still loading');return}openFxPick()};
+$('fxpX').onclick=closeFxPick;$('fxp').onclick=e=>{if(e.target===$('fxp'))closeFxPick()};
+$('fxpQ').oninput=()=>fxPickPaint(true);
+$('fxpClear').onclick=()=>{fxPick=[];fxPickPaint()};
+$('fxpL').onclick=e=>{const b=e.target.closest('[data-pk]');if(!b||b.disabled)return;const c=b.dataset.pk;fxPick=fxPick.includes(c)?fxPick.filter(x=>x!==c):fxPick.concat(c);store.set(FX_PICK_KEY,fxPick);fxPickPaint()};
+$('fxpGo').onclick=async()=>{
+  const MIN=A.FX_MIN||5,MAX=A.FX_MAX||10;if(fxPick.length<MIN||fxPick.length>MAX)return;
+  store.set(FX_PICK_KEY,fxPick);closeFxPick();
+  const rows=fxPick.map(c=>D.fxT[c]).filter(Boolean).map(q=>({code:q.code,name:CUR_NAMES[q.code]||q.code,countries:fxCountries(q.code).map(c=>c.name),perUsd:q.perUsd,change24h:q.change24h,ytdChange:q.ytdChange}));
+  openShm('Exchange rates','1080 × 1920 JPEG · 9:16 for WhatsApp Status · '+rows.length+' currencies');$('shm').classList.add('story');
+  $('shSaveT').textContent='Save JPEG';
+  const now=new Date(),caption=A.fxCaption(rows,now);
+  $('shWa').href='https://wa.me/?text='+encodeURIComponent(caption);
+  try{const c=await A.fxCard(rows,now);$('shImg').src=c.toDataURL('image/jpeg',.9);$('shImg').alt='Exchange rates for '+rows.map(r=>r.code).join(', ');
+    const name=A.fxFileName(now);
+    shJob={save:()=>A.saveImage(c,name,'a54 exchange rates',{type:'image/jpeg'}),text:caption,wa:()=>A.saveImage(c,name,'a54 exchange rates',{type:'image/jpeg',text:caption,share:true})};}
+  catch(err){toast('Could not make the image','Try again')}
+  finally{$('shm').classList.remove('busy')}
+};
 $('fxList').onclick=e=>{const b=e.target.closest('[data-fx]');if(!b)return;fxCur=b.dataset.fx;$('fxCur').value=fxCur;renderFx();$('fxd').querySelector('.dbody').scrollTo({top:0,behavior:'smooth'})};
 
 /* ---------- Back end sign-in drawer ---------- */
@@ -486,7 +578,7 @@ function cssColor(n){return 'rgb('+getComputedStyle(de).getPropertyValue('--'+n)
 function wrap(ctx,t,x,y,w,lh,max){const words=t.split(' ');let line='',n=0;for(const wd of words){const test=line?line+' '+wd:wd;if(ctx.measureText(test).width>w&&line){ctx.fillText(line,x,y+n*lh);n++;line=wd;if(n>=max-1){const rest=words.slice(words.indexOf(wd)).join(' ');let r=rest;while(ctx.measureText(r+'…').width>w&&r.length)r=r.slice(0,-1);ctx.fillText(r+(r.length<rest.length?'…':''),x,y+n*lh);return n+1}}else line=test}ctx.fillText(line,x,y+n*lh);return n+1}
 /* share/save modal: used by story images and stock charts */
 let shJob=null;
-function openShm(title,sub,chart){$('shm').classList.toggle('chart',!!chart);$('shT').textContent=title;$('shS').textContent=sub;$('shImg').removeAttribute('src');$('shImg').alt='Making the image…';$('shm').classList.add('on','busy');$('shm').setAttribute('aria-hidden','false')}
+function openShm(title,sub,chart){$('shm').classList.toggle('chart',!!chart);$('shm').classList.remove('story');$('shT').textContent=title;$('shS').textContent=sub;$('shImg').removeAttribute('src');$('shImg').alt='Making the image…';$('shm').classList.add('on','busy');$('shm').setAttribute('aria-hidden','false')}
 async function openStoryImage(){
   const a=curArt;if(!a)return;
   openShm('Story image','1080 × 1920 · on a phone you can also press and hold the picture');
