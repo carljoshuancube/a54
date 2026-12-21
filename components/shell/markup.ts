@@ -103,6 +103,7 @@ export const SHELL_MARKUP = String.raw`
 <section class="pgs" id="pods" aria-label="African exchanges" aria-hidden="true" inert>
   <div class="pgv" id="pgHome">
     <header class="pgh"><h2>Markets</h2><p id="pgSub0">15 African exchanges · tap one for its stocks</p></header>
+    <button class="cmpopen" id="cmpOpen" type="button"><span class="cmpsw" aria-hidden="true"><svg viewBox="0 0 60 32"><path d="M2 26L14 18 24 22 36 8 46 14 58 4" stroke="#ff7a1a"/><path d="M2 20L12 24 24 14 34 18 46 10 58 16" stroke="#34d399"/><path d="M2 12L14 14 26 24 36 20 46 26 58 22" stroke="#60a5fa"/></svg></span><span><b>Compare stocks</b><small>Put up to 5 stocks on one animated chart</small></span><svg class="cmpgo" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
     <div class="pgrid" id="pgGrid" role="list"></div>
   </div>
   <div class="pgv" id="pgCarV" hidden>
@@ -248,6 +249,7 @@ export const SHELL_MARKUP = String.raw`
 <div class="player" id="player" role="dialog" aria-modal="true" aria-labelledby="plT" aria-hidden="true">
   <div class="bgart" id="plArt"></div>
   <div class="ptop"><button id="plClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button><span id="plTop">Now viewing</span><span style="width:44px"></span></div>
+  <div class="plchart" id="plChart" aria-hidden="true"></div>
   <div class="pmain">
     <span class="cat" id="plCat"></span>
     <h3 id="plT"></h3>
@@ -262,7 +264,7 @@ export const SHELL_MARKUP = String.raw`
       <button class="skip" id="fwd1" aria-label="One day forward">+1d</button>
       <button class="hbtn" id="plAdd" aria-label="Add to portfolio"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
     </div>
-    <button class="plsave" id="plSave" type="button"><svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M5 15l4-5 3 3 6-7"/></svg>Save chart for WhatsApp</button>
+    <div class="placts"><button class="plsave" id="plSave" type="button"><svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M5 15l4-5 3 3 6-7"/></svg>Save chart for WhatsApp</button><button class="plcmp" id="plCmp" type="button"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 4-7 5 5"/><path d="M3 20l6-3 4 2 8-5" opacity=".55"/></svg>Compare</button></div>
   </div>
 </div>
 
@@ -336,6 +338,17 @@ export const SHELL_MARKUP = String.raw`
     <div class="atnav"><span class="atn" id="atNum">1 / 10</span>
       <button class="atback" id="atBack" type="button" aria-label="Previous slide"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>
       <button class="atnext" id="atNext" type="button">Next</button></div>
+  </div>
+</div>
+<!-- ============ compare stocks ============ -->
+<div class="cmpm" id="cmpm" role="dialog" aria-modal="true" aria-labelledby="cmpT" aria-hidden="true">
+  <div class="cmpbox">
+    <header class="cmph"><div><h3 id="cmpT">Compare stocks</h3><p id="cmpSub">% change over the last 30 days</p></div><button class="x" id="cmpX" aria-label="Close">×</button></header>
+    <div class="cmpchips" id="cmpChips" aria-label="Chosen stocks"></div>
+    <div class="cmpchart" id="cmpChart"></div>
+    <div class="cmptip" id="cmpTip" hidden></div>
+    <div class="cmpbar"><button type="button" id="cmpReplay"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.6"/><path d="M4 4v4.6h4.6"/></svg>Replay</button><span id="cmpHint">Tap or drag on the chart to read each day</span></div>
+    <div class="cmpadd"><label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="cmpQ" type="search" placeholder="Add a stock: name, ticker or exchange" aria-label="Search stocks to compare"></label><div class="cmpres" id="cmpRes" role="listbox" aria-label="Stocks"></div></div>
   </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
