@@ -16,13 +16,14 @@ import { embedVideosInHtml, videoEmbedHtml } from "@/lib/video";
 import { track } from "../StoryTracker";
 import { SHELL_MARKUP } from "./markup";
 import { initShell, type ShellApi } from "./shell-runtime";
+import { clearSavedSettings, reportClientError } from "@/lib/client-error";
 
 export interface ShellInitial {
   market: { exchanges: ExchangeView[]; stocks: Stock[]; commodities: Commodity[]; fx: FxQuote[] };
   articles: Article[];
 }
 
-type ShellWindow = Window & { __a54Shell?: ShellApi };
+type ShellWindow = Window & { __a54Shell?: ShellApi; __a54ErrHooks?: boolean };
 
 /**
  * The 2Raw-style app shell: glass dock, home hero, News / Markets / Library / You drawers,
@@ -87,9 +88,30 @@ export function AppShell({ initial, children }: { initial: ShellInitial; childre
         return res.ok ? ((await res.json()).article as Article) : null;
       },
     };
-    w.__a54Shell = initShell(api);
-    shell.current = w.__a54Shell;
-    shell.current.onRoute(window.location.pathname);
+    if (!w.__a54ErrHooks) {
+      w.__a54ErrHooks = true;
+      window.addEventListener("error", (e) => reportClientError("window", e.error ?? e.message));
+      window.addEventListener("unhandledrejection", (e) => reportClientError("promise", e.reason));
+    }
+    try {
+      w.__a54Shell = initShell(api);
+      shell.current = w.__a54Shell;
+      shell.current.onRoute(window.location.pathname);
+    } catch (err) {
+      // Never leave a blank screen: report, then try once more with saved settings cleared.
+      reportClientError("initShell", err);
+      let retried = false;
+      try {
+        retried = sessionStorage.getItem("a54-recovered") === "1";
+      } catch {}
+      if (!retried) {
+        clearSavedSettings();
+        try {
+          sessionStorage.setItem("a54-recovered", "1");
+        } catch {}
+        location.reload();
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
