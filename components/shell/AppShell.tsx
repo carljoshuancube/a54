@@ -10,7 +10,7 @@ import { toFxTable } from "@/lib/fx";
 import type { Article, Commodity, ExchangeView, FxQuote, Stock } from "@/lib/types";
 import { walkSeries } from "@/lib/utils";
 import { drawStockChart, stockCaption, stockFileName } from "@/lib/stock-chart-image";
-import { BROKERS, BROKER_MARKETS } from "@/lib/data/brokers";
+import { BROKER_MARKETS, DIRECTORY_BROKERS } from "@/lib/data/broker-directory";
 import { drawFxCard, fxCaption, fxFileName, FX_MAX, FX_MIN } from "@/lib/fx-card-image";
 import { drawStoryCard, saveCanvas, storyFileName } from "@/lib/story-card";
 import { embedVideosInHtml, videoEmbedHtml } from "@/lib/video";
@@ -79,7 +79,7 @@ export function AppShell({ initial, children }: { initial: ShellInitial; childre
       stockChart: drawStockChart,
       stockCaption,
       stockFileName,
-      brokers: BROKERS,
+      brokers: DIRECTORY_BROKERS,
       brokerMarkets: BROKER_MARKETS,
       fxCard: drawFxCard,
       fxCaption,
