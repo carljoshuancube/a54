@@ -506,6 +506,123 @@ $('brkTypes').onclick=e=>{const b=e.target.closest('[data-bt]');if(!b)return;brk
 $('brkEx').onclick=e=>{const b=e.target.closest('[data-bx]');if(!b)return;brkEx=b.dataset.bx;renderBrk();$('brk').querySelector('.dbody').scrollTo({top:$('brkEx').offsetTop-12,behavior:'smooth'})};
 $('brkQ').oninput=()=>renderBrk();
 $('pgBrk').onclick=()=>go('brokers:'+(curEx||''));
+/* ---------- investor dashboard: performance charts ---------- */
+const PF_RANGES=[['1W','1 week',7],['1M','1 month',30],['3M','3 months',90],['YTD','This year',0]];
+const PF_COL={pf:'rgb(var(--accent))',ix:'#60a5fa',up:'#34d399',dn:'#f87171'};
+const PF_PAL=['#ff7a1a','#34d399','#60a5fa','#f472b6','#facc15','#a855f7','#14b8a6','#ef4444','#84cc16','#06b6d4'];
+let pfRange=store.get('a54-pf-range','1M'),pfMode='pct',pfAlloc='holding',PFD=null;
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function ytdDays(){const n=new Date(),j=new Date(n.getFullYear(),0,1);return Math.max(2,Math.round((n-j)/864e5)+1)}
+function pfDays(r){const x=PF_RANGES.find(a=>a[0]===r);return x[2]||ytdDays()}
+// one price history per stock and range; the 30-day one is the same line the stock view draws
+function stockHist(s,days){
+  const yd=ytdDays(),chg=days>=yd?s.ytd:(Math.pow(1+s.ytd/100,days/yd)-1)*100;
+  // realistic day-to-day swings: bigger for small markets and volatile sectors
+  const vol={Mining:.024,Energy:.02,Telecoms:.017,Banking:.015}[s.sector]||.016;
+  return A.walkSeries(s.ticker+':'+days,s.price,chg,days,vol);
+}
+function pfDates(n){const t=new Date();t.setHours(12,0,0,0);return Array.from({length:n},(_,i)=>{const d=new Date(t);d.setDate(t.getDate()-(n-1-i));return d})}
+function pfCompute(){
+  const days=pfDays(pfRange),y=you(),dates=pfDates(days);
+  const hold=y.holdings.map(h=>{const s=findStock(h.k);if(!s)return null;const hist=stockHist(s,days).map(p=>usd(p*h.q,s.currency));return {s,k:h.k,q:h.q,hist,now:hist[hist.length-1],start:hist[0]}}).filter(Boolean);
+  const pv=hold.length?dates.map((_,i)=>hold.reduce((t,h)=>t+h.hist[i],0)):null;
+  if(!IDX)computeIndex();
+  let ix=null;
+  if(IDX){const cs=IDX.cons.map(c=>({w:c.w,h:stockHist(c.s,days)}));ix=dates.map((_,i)=>IDX.level*cs.reduce((t,c)=>t+c.w*(c.h[i]/c.h[c.h.length-1]),0))}
+  const pctOf=a=>a?a.map(v=>(v/a[0]-1)*100):null;
+  const dRet=a=>a?a.slice(1).map((v,i)=>(v/a[i]-1)*100):[];
+  const dd=a=>{if(!a)return 0;let pk=a[0],m=0;a.forEach(v=>{pk=Math.max(pk,v);m=Math.min(m,(v/pk-1)*100)});return m};
+  const ret=a=>a?(a[a.length-1]/a[0]-1)*100:0;
+  const pd=dRet(pv),id=dRet(ix);
+  const sd=r=>{if(r.length<2)return 0;const m=r.reduce((t,v)=>t+v,0)/r.length;return Math.sqrt(r.reduce((t,v)=>t+(v-m)*(v-m),0)/(r.length-1))};
+  PFD={days,dates,hold,pv,ix,pp:pctOf(pv),ip:pctOf(ix),pd,id,pret:ret(pv),iret:ret(ix),pdd:dd(pv),idd:dd(ix),pvol:sd(pd),best:pd.length?Math.max(...pd):0,worst:pd.length?Math.min(...pd):0,upDays:pd.filter(v=>v>0).length};
+  return PFD;
+}
+const sgn=v=>(v>0?'+':v<0?'−':'')+F.fmtNumber(Math.abs(v),2)+'%';
+function pfW(id){return Math.max(260,Math.round($(id).clientWidth||600))}
+function pfKpis(){
+  const P=PFD,has=!!P.pv,rl=PF_RANGES.find(a=>a[0]===pfRange)[1].toLowerCase();
+  const k=(lab,val,cls,sub)=>'<div class="pfk"><small>'+lab+'</small><b class="'+(cls||'')+'">'+val+'</b>'+(sub?'<em>'+sub+'</em>':'')+'</div>';
+  const out=P.pret-P.iret;
+  $('pfKpi').innerHTML=(has?k('Your return',sgn(P.pret),ctone(P.pret),(P.pv[P.pv.length-1]-P.pv[0]>=0?'+':'−')+'$'+F.fmtNumber(Math.abs(P.pv[P.pv.length-1]-P.pv[0]),0)+' over '+rl)+k('vs a54 Index',(out>=0?'Ahead by ':'Behind by ')+F.fmtNumber(Math.abs(out),2)+' pts',ctone(out),'Index '+sgn(P.iret)):k('a54 Index',sgn(P.iret),ctone(P.iret),'over '+rl)+k('Your portfolio','No holdings','', 'Add one below'))+
+    (has?k('Best day',sgn(P.best),'cu')+k('Worst day',sgn(P.worst),'cd')+k('Up days',P.upDays+' of '+P.pd.length)+k('Deepest dip',sgn(P.pdd),P.pdd<0?'cd':'','from a high'):k('Index deepest dip',sgn(P.idd),'cd'));
+}
+function pfLine(){
+  const P=PFD,W=pfW('pfLine'),H=Math.round(Math.min(300,Math.max(200,W*.42))),pL=48,pR=16,pT=16,pB=28;
+  const series=[];
+  if(pfMode==='pct'){if(P.pp)series.push({k:'pf',a:P.pp,c:PF_COL.pf,lab:'Your portfolio'});if(P.ip)series.push({k:'ix',a:P.ip,c:PF_COL.ix,lab:'a54 Index'})}
+  else{if(P.pv)series.push({k:'pf',a:P.pv,c:PF_COL.pf,lab:'Your portfolio'});else if(P.ix)series.push({k:'ix',a:P.ix,c:PF_COL.ix,lab:'a54 Index (points)'})}
+  if(!series.length){$('pfLine').innerHTML='<p class="empty">No data yet.</p>';return}
+  const all=series.flatMap(s=>s.a).concat(pfMode==='pct'?[0]:[]),mn0=Math.min(...all),mx0=Math.max(...all),pad=(mx0-mn0||1)*.08,mn=mn0-pad,mx=mx0+pad,n=series[0].a.length;
+  const X=i=>pL+i/(n-1)*(W-pL-pR),Y=v=>pT+(1-(v-mn)/(mx-mn))*(H-pT-pB);
+  const fmtY=v=>pfMode==='pct'?(v>0?'+':'')+F.fmtNumber(v,1)+'%':(series[0].k==='pf'?'$'+F.fmtCompact(v):F.fmtNumber(v,0));
+  const ticks=[0,1,2,3,4].map(i=>mn+(mx-mn)*i/4);
+  const grid=ticks.map(v=>'<line class="pg" x1="'+pL+'" x2="'+(W-pR)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'"/><text class="py" x="'+(pL-8)+'" y="'+(Y(v)+4).toFixed(1)+'" text-anchor="end">'+fmtY(v)+'</text>').join('')+(pfMode==='pct'&&mn<0&&mx>0?'<line class="pz" x1="'+pL+'" x2="'+(W-pR)+'" y1="'+Y(0).toFixed(1)+'" y2="'+Y(0).toFixed(1)+'"/>':'');
+  const xl=[0,Math.round((n-1)/2),n-1].map(i=>'<text class="py" x="'+X(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+(i===0?'start':i===n-1?'end':'middle')+'">'+(i===n-1?'Today':P.dates[i].toLocaleDateString('en-GB',{day:'numeric',month:'short'}))+'</text>').join('');
+  const paths=series.map((s,si)=>{const d='M'+s.a.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join('L');
+    return (si===0?'<path d="'+d+'L'+X(n-1).toFixed(1)+','+(H-pB)+'L'+pL+','+(H-pB)+'Z" fill="url(#pfFill)" class="pfa"/>':'')+'<path class="pfl" d="'+d+'" pathLength="1" stroke="'+s.c+'" style="animation-delay:'+(si*.25)+'s"/><circle class="pfh" r="5" fill="'+s.c+'" style="offset-path:path(\''+d+'\');animation-delay:'+(si*.25)+'s"/>'}).join('');
+  $('pfLine').innerHTML='<div class="pflg">'+series.map(s=>'<span><i style="background:'+s.c+'"></i>'+s.lab+' <b class="'+(pfMode==='pct'?ctone(s.a[n-1]):'')+'">'+(pfMode==='pct'?sgn(s.a[n-1]):fmtY(s.a[n-1]))+'</b></span>').join('')+'</div><svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc(series.map(s=>s.lab+' '+(pfMode==='pct'?sgn(s.a[n-1]):fmtY(s.a[n-1]))).join(', '))+'"><defs><linearGradient id="pfFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".28"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></linearGradient></defs>'+grid+xl+paths+'<g class="pfx0" style="display:none"><line y1="'+pT+'" y2="'+(H-pB)+'"/>'+series.map(s=>'<circle r="5" fill="'+s.c+'"/>').join('')+'</g></svg>';
+  const svg=$('pfLine').querySelector('svg'),g=svg.querySelector('.pfx0'),tip=$('pfTip');
+  const move=e=>{const r=svg.getBoundingClientRect(),i=Math.max(0,Math.min(n-1,Math.round((e.clientX-r.left-pL)/(W-pL-pR)*(n-1)))),x=X(i);g.style.display='';g.querySelector('line').setAttribute('x1',x);g.querySelector('line').setAttribute('x2',x);
+    g.querySelectorAll('circle').forEach((c,k)=>{c.setAttribute('cx',x);c.setAttribute('cy',Y(series[k].a[i]))});
+    tip.hidden=false;tip.innerHTML='<b>'+(i===n-1?'Today':P.dates[i].toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}))+'</b>'+series.map(s=>'<span><i style="background:'+s.c+'"></i>'+s.lab+'<em class="'+(pfMode==='pct'?ctone(s.a[i]):'')+'">'+(pfMode==='pct'?sgn(s.a[i]):fmtY(s.a[i]))+'</em></span>').join('');
+    const pr=$('pfLine').getBoundingClientRect();tip.style.left=Math.max(0,Math.min(pr.width-tip.offsetWidth,x+(x>W/2?-tip.offsetWidth-12:12)))+'px';tip.style.top='40px'};
+  svg.onpointermove=svg.onpointerdown=move;svg.onpointerleave=e=>{if(e.pointerType==='mouse'){g.style.display='none';tip.hidden=true}};
+}
+function pfBars(){
+  const P=PFD,W=pfW('pfBars'),H=170,pL=40,pR=8,pT=12,pB=24,monthly=P.days>45;
+  let rows;
+  const base=P.pv||P.ix,who=P.pv?'Your portfolio':'a54 Index';
+  if(monthly){
+    const buckets=new Map();P.dates.forEach((d,i)=>{if(i===0)return;const key=d.getFullYear()*12+d.getMonth();const b=buckets.get(key)||{first:i,last:i,d};b.last=i;buckets.set(key,b)});
+    rows=[...buckets.values()].map(b=>{const start=b.first>0?b.first-1:b.first;return {lab:MONTHS[b.d.getMonth()],v:(base[b.last]/base[start]-1)*100,iv:P.ix?(P.ix[b.last]/P.ix[start]-1)*100:null}});
+  }else rows=(P.pv?P.pd:P.id).map((v,i)=>({lab:P.dates[i+1].toLocaleDateString('en-GB',P.days<=7?{weekday:'short'}:{day:'numeric'}),v,iv:P.pv?P.id[i]:null}));
+  $('pfBarsT').textContent=(monthly?'Monthly':'Daily')+' gains and losses · '+who;
+  const m=Math.max(...rows.map(r=>Math.max(Math.abs(r.v),Math.abs(r.iv||0))),.1),n=rows.length,bw=(W-pL-pR)/n,Z=pT+(H-pT-pB)/2,S=(H-pT-pB)/2/m;
+  const lblEvery=Math.max(1,Math.ceil(n/Math.max(4,Math.floor((W-pL-pR)/34))));
+  const bars=rows.map((r,i)=>{const x=pL+i*bw,h=Math.abs(r.v)*S,y=r.v>=0?Z-h:Z;return '<g class="pbg" style="--d:'+(i*Math.min(.04,1.2/n)).toFixed(3)+'s"><title>'+r.lab+': '+sgn(r.v)+(r.iv!=null?' · Index '+sgn(r.iv):'')+'</title><rect class="pb '+(r.v>=0?'u':'d')+'" x="'+(x+bw*.16).toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+Math.max(1.5,bw*.68).toFixed(1)+'" height="'+Math.max(1,h).toFixed(1)+'" rx="'+Math.min(4,bw*.2).toFixed(1)+'"/>'+(r.iv!=null?'<line class="pbi" x1="'+(x+bw*.1).toFixed(1)+'" x2="'+(x+bw*.9).toFixed(1)+'" y1="'+(Z-r.iv*S).toFixed(1)+'" y2="'+(Z-r.iv*S).toFixed(1)+'"/>':'')+(i%lblEvery===0?'<text class="py" x="'+(x+bw/2).toFixed(1)+'" y="'+(H-6)+'" text-anchor="middle">'+r.lab+'</text>':'')+'</g>'}).join('');
+  $('pfBars').innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="'+esc((monthly?'Monthly':'Daily')+' returns')+'"><line class="pz" x1="'+pL+'" x2="'+(W-pR)+'" y1="'+Z+'" y2="'+Z+'"/><text class="py" x="'+(pL-6)+'" y="'+(pT+8)+'" text-anchor="end">+'+F.fmtNumber(m,1)+'%</text><text class="py" x="'+(pL-6)+'" y="'+(H-pB)+'" text-anchor="end">−'+F.fmtNumber(m,1)+'%</text>'+bars+'</svg>'+(P.pv?'<p class="pfcap"><i class="sw u"></i>Up <i class="sw d"></i>Down <i class="sw ix"></i>a54 Index the same '+(monthly?'month':'day')+'</p>':'');
+}
+function pfDonut(){
+  const P=PFD;if(!P.pv){$('pfDonut').innerHTML='<p class="empty">Add holdings to see how your money is spread.</p>';return}
+  const g=new Map();P.hold.forEach(h=>{const key=pfAlloc==='holding'?h.s.ticker:pfAlloc==='sector'?h.s.sector:h.s.exchangeCode;g.set(key,(g.get(key)||0)+h.now)});
+  const tot=[...g.values()].reduce((t,v)=>t+v,0),parts=[...g.entries()].sort((a,b)=>b[1]-a[1]).map(([k,v],i)=>({k,v,p:v/tot,c:pfAlloc==='sector'&&HUES[k]&&!HUES[k].startsWith('var')?HUES[k]:PF_PAL[i%PF_PAL.length]}));
+  const R=78,r=52,C=2*Math.PI*((R+r)/2),sw=R-r;let off=0;
+  const arcs=parts.map((p,i)=>{const len=p.p*C,s='<circle class="dn" cx="100" cy="100" r="'+((R+r)/2)+'" stroke="'+p.c+'" stroke-width="'+sw+'" stroke-dasharray="'+Math.max(0,len-1.5).toFixed(2)+' '+(C-len+1.5).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" style="animation-delay:'+(i*.08)+'s"><title>'+esc(p.k)+' '+F.fmtNumber(p.p*100,1)+'%</title></circle>';off+=len;return s}).join('');
+  $('pfDonut').innerHTML='<div class="dnw"><svg viewBox="0 0 200 200" class="dnsvg" role="img" aria-label="Allocation by '+pfAlloc+'"><g transform="rotate(-90 100 100)">'+arcs+'</g><text x="100" y="96" text-anchor="middle" class="dnv">$'+F.fmtCompact(tot)+'</text><text x="100" y="116" text-anchor="middle" class="dnl">'+parts.length+' '+(pfAlloc==='holding'?'holdings':pfAlloc==='sector'?'sectors':'exchanges')+'</text></svg><ul class="dnlg">'+parts.map(p=>'<li><i style="background:'+p.c+'"></i><span>'+esc(p.k)+'</span><b>'+F.fmtNumber(p.p*100,1)+'%</b></li>').join('')+'</ul></div>';
+}
+function pfContrib(){
+  const P=PFD;if(!P.pv){$('pfContrib').innerHTML='<p class="empty">Add holdings to see which ones moved your portfolio.</p>';return}
+  const start=P.pv[0],rows=P.hold.map(h=>({t:h.s.ticker,n:h.s.name,c:(h.now-h.start)/start*100,r:(h.now/h.start-1)*100})).sort((a,b)=>b.c-a.c),m=Math.max(...rows.map(r=>Math.abs(r.c)),.01);
+  $('pfContrib').innerHTML=rows.map((r,i)=>'<div class="ctr" style="--d:'+(i*.06)+'s"><span class="ctn"><b>'+esc(r.t)+'</b><small>'+sgn(r.r)+' price</small></span><span class="ctb"><i class="'+(r.c>=0?'u':'d')+'" style="--w:'+(Math.abs(r.c)/m*50).toFixed(1)+'%"></i></span><em class="'+ctone(r.c)+'">'+(r.c>=0?'+':'−')+F.fmtNumber(Math.abs(r.c),2)+' pts</em></div>').join('');
+}
+function pfHeat(){
+  // month by month this year: portfolio row and a54 Index row
+  const y=you(),yd=ytdDays(),dates=pfDates(yd);
+  const hold=y.holdings.map(h=>{const s=findStock(h.k);return s?stockHist(s,yd).map(p=>usd(p*h.q,s.currency)):null}).filter(Boolean);
+  const pv=hold.length?dates.map((_,i)=>hold.reduce((t,a)=>t+a[i],0)):null;
+  if(!IDX)computeIndex();
+  const ix=IDX?(()=>{const cs=IDX.cons.map(c=>({w:c.w,h:stockHist(c.s,yd)}));return dates.map((_,i)=>cs.reduce((t,c)=>t+c.w*(c.h[i]/c.h[c.h.length-1]),0))})():null;
+  const mret=a=>{if(!a)return null;const out=new Array(12).fill(null);for(let m=0;m<12;m++){const yr0=dates[dates.length-1].getFullYear(),idx=dates.map((d,i)=>i>0&&d.getFullYear()===yr0&&d.getMonth()===m?i:-1).filter(i=>i>=0);if(!idx.length)continue;const s=idx[0]>0?idx[0]-1:idx[0];out[m]=(a[idx[idx.length-1]]/a[s]-1)*100}return out};
+  const rows=[['Your portfolio',mret(pv)],['a54 Index',mret(ix)]].filter(r=>r[1]);
+  const all=rows.flatMap(r=>r[1].filter(v=>v!=null)),m=Math.max(...all.map(Math.abs),.5);
+  const cell=v=>{if(v==null)return '<td class="na"></td>';const a=Math.min(1,Math.abs(v)/m);return '<td style="--a:'+(.12+a*.75).toFixed(2)+'" class="'+(v>=0?'u':'d')+'" title="'+sgn(v)+'">'+(v>0?'+':v<0?'−':'')+F.fmtNumber(Math.abs(v),1)+'</td>'};
+  const yr=r=>{const a=r[1].filter(v=>v!=null).reduce((t,v)=>t*(1+v/100),1);return (a-1)*100};
+  $('pfHeat').innerHTML='<div class="hmw"><table class="hm"><thead><tr><th></th>'+MONTHS.map(x=>'<th>'+x+'</th>').join('')+'<th>Year</th></tr></thead><tbody>'+rows.map(r=>'<tr><th>'+r[0]+'</th>'+r[1].map(cell).join('')+'<td class="yr '+ctone(yr(r))+'">'+sgn(yr(r))+'</td></tr>').join('')+'</tbody></table></div><p class="pfcap">% change each month · greener is better, redder is worse</p>';
+}
+function renderPerf(){
+  if(!$('pfx'))return;
+  $('pfRng').innerHTML=PF_RANGES.map(([k,l])=>'<button type="button" data-pr="'+k+'" aria-pressed="'+(pfRange===k)+'" title="'+l+'">'+k+'</button>').join('');
+  $('pfModeB').innerHTML='<button type="button" data-pm="pct" aria-pressed="'+(pfMode==='pct')+'">% change</button><button type="button" data-pm="val" aria-pressed="'+(pfMode==='val')+'">Value</button>';
+  $('pfAllocB').innerHTML=[['holding','Holding'],['sector','Sector'],['exchange','Exchange']].map(([k,l])=>'<button type="button" data-pa="'+k+'" aria-pressed="'+(pfAlloc===k)+'">'+l+'</button>').join('');
+  $('pfRangeL').textContent=PF_RANGES.find(a=>a[0]===pfRange)[1]+' · in US dollars';
+  pfCompute();pfKpis();pfLine();pfBars();pfDonut();pfContrib();pfHeat();
+}
+$('pfx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pr){pfRange=b.dataset.pr;store.set('a54-pf-range',pfRange);renderPerf()}
+  if(b.dataset.pm){pfMode=b.dataset.pm;pfLine();$('pfModeB').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.pm===pfMode)))}
+  if(b.dataset.pa){pfAlloc=b.dataset.pa;pfDonut();$('pfAllocB').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.pa===pfAlloc)))}});
+let pfRT=0;addEventListener('resize',()=>{clearTimeout(pfRT);pfRT=setTimeout(()=>{if(de.classList.contains('open'))renderPerf()},200)});
 /* ---------- You: portfolio & watchlist ---------- */
 const SAMPLE={name:'Guest investor',holdings:[{k:'NSE:SCOM',q:40000},{k:'JSE:NPN',q:60},{k:'GSE:MTNGH',q:50000},{k:'CSE:ATW',q:150},{k:'NGX:GTCO',q:120000},{k:'JSE:GFI',q:300}]};
 const you=()=>store.get('a54-you',SAMPLE);
@@ -526,8 +643,7 @@ function renderYou(){
   $('stVal').textContent='$'+F.fmtCompact(val);$('stDay').innerHTML='<span class="'+tone(day)+'">'+(day>=0?'+':'−')+'$'+F.fmtCompact(Math.abs(day))+'</span>';
   $('stHold').textContent=y.holdings.length;
   const w=watchlist();$('stWatch').textContent=w.length;
-  const wk=A.walkSeries('pf'+y.holdings.length,val||1,2.5,7,.01),mx=Math.max(...wk),mn=Math.min(...wk)*.96,days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],td=(new Date().getDay()+6)%7;
-  $('week').innerHTML=wk.map((v,i)=>{const dIdx=(td-6+i+7)%7;return '<div class="wd'+(i===6?' today':'')+'" title="$'+F.fmtNumber(v,0)+'"><i style="height:'+(12+(v-mn)/(mx-mn||1)*82)+'%"></i>'+days[dIdx]+'</div>'}).join('');
+  renderPerf();
   $('watch').innerHTML=w.map(t=>{const s=findStock(t);if(!s)return '';return '<div class="fav"><span class="fart" style="background:'+HUES[s.sector]+'">'+esc(s.ticker.slice(0,5))+'</span><div data-go="stock:'+stockKey(s)+'"><b>'+esc(s.name)+'</b><span>'+esc(s.exchangeCode)+' · '+esc(s.currency)+' '+F.fmtPrice(s.price)+' · <em class="'+tone(s.change24h)+'" style="font-style:normal">'+pct(s.change24h)+'</em></span></div><button class="fbtn on" data-unw="'+esc(t)+'" aria-label="Remove from watchlist">★</button></div>'}).join('')||'<p class="empty">Tap ★ on any stock to watch it.</p>';
   const sv=savedStories();
   $('saved').innerHTML=sv.map(sl=>{const a=D.arts.find(x=>x.slug===sl);if(!a)return '';return '<div class="fav"><span class="fart" style="background:'+(HUES[a.category]||'var(--A)')+'">♥</span><div data-go="story:'+esc(a.slug)+'"><b>'+esc(a.headline)+'</b><span>'+esc(a.category)+' · '+a.readingMinutes+' min</span></div><button class="fbtn on" data-unsave="'+esc(sl)+'" aria-label="Remove saved story">♥</button></div>'}).join('')||'<p class="empty">Tap ♥ on a story to save it here.</p>';

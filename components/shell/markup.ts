@@ -164,8 +164,18 @@ export const SHELL_MARKUP = String.raw`
       <div class="st"><b id="stHold">0</b><span>Holdings</span></div>
       <div class="st"><b id="stWatch">0</b><span>On watchlist</span></div>
     </div>
-    <div class="sec">Portfolio this week <small>USD value</small></div>
-    <div class="week" id="week" aria-label="Portfolio value each day this week"></div>
+    <div class="sec">Performance <small id="pfRangeL"></small></div>
+    <div class="pfx" id="pfx">
+      <div class="pfrng" id="pfRng" role="group" aria-label="Time range"></div>
+      <div class="pfkpi" id="pfKpi"></div>
+      <div class="pfcard pfmain"><header><div><b>Your portfolio vs the a54 Index</b><small>The 5 largest African stocks, weighted by size</small></div><div class="pfseg" id="pfModeB" role="group" aria-label="Show as"></div></header><div class="pfline" id="pfLine"></div><div class="pftip" id="pfTip" hidden></div></div>
+      <div class="pfcard"><header><div><b id="pfBarsT">Daily gains and losses</b><small>Each bar is one period</small></div></header><div id="pfBars"></div></div>
+      <div class="pfgrid2">
+        <div class="pfcard"><header><div><b>Where your money is</b><small>Share of portfolio value</small></div><div class="pfseg" id="pfAllocB" role="group" aria-label="Group by"></div></header><div id="pfDonut"></div></div>
+        <div class="pfcard"><header><div><b>What moved your portfolio</b><small>Points each holding added or took away</small></div></header><div class="ctl" id="pfContrib"></div></div>
+      </div>
+      <div class="pfcard"><header><div><b>Month by month</b><small>This year, you against the a54 Index</small></div></header><div id="pfHeat"></div></div>
+    </div>
     <div class="sec">Holdings <small>Tap a row to view the stock</small></div>
     <div class="favs" id="holds"></div>
     <form class="edit" id="addHold"><select id="ahT" aria-label="Stock"></select><input id="ahQ" type="number" min="1" step="1" placeholder="Shares" aria-label="Number of shares" style="max-width:120px"><button>Add</button></form>
