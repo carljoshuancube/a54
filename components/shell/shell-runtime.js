@@ -196,8 +196,8 @@ $('miniX').onclick=()=>setLive(false);
 $('miniOpen').onclick=()=>go('markets');
 
 /* ---------- navigation ---------- */
-const VIEWS={home:'',news:'newsopen',markets:'podsopen',library:'libopen',you:'open',admin:'adminopen',fx:'fxopen'};
-function closeAll(){Object.values(VIEWS).forEach(c=>c&&de.classList.remove(c));['news','lib','drawer','adm','fxd'].forEach(id=>{$(id).setAttribute('aria-hidden','true')});$('pods').setAttribute('aria-hidden','true');$('pods').inert=true}
+const VIEWS={home:'',news:'newsopen',markets:'podsopen',library:'libopen',you:'open',admin:'adminopen',fx:'fxopen',brokers:'brkopen'};
+function closeAll(){Object.values(VIEWS).forEach(c=>c&&de.classList.remove(c));['news','lib','drawer','adm','fxd','brk'].forEach(id=>{$(id).setAttribute('aria-hidden','true')});$('pods').setAttribute('aria-hidden','true');$('pods').inert=true}
 function setView(v){
   closeAll();if(VIEWS[v])de.classList.add(VIEWS[v]);
   if(v==='news')$('news').setAttribute('aria-hidden','false');
@@ -205,6 +205,7 @@ function setView(v){
   if(v==='you'){$('drawer').setAttribute('aria-hidden','false');renderYou()}
   if(v==='admin'){$('adm').setAttribute('aria-hidden','false');renderAdmin()}
   if(v==='fx'){$('fxd').setAttribute('aria-hidden','false');renderFx()}
+  if(v==='brokers'){$('brk').setAttribute('aria-hidden','false');renderBrk(true)}
   if(v==='markets'){$('pods').setAttribute('aria-hidden','false');$('pods').inert=false;showPgHome()}
   document.querySelectorAll('.tab[data-v]').forEach(t=>t.setAttribute('aria-current',t.dataset.v===v?'page':'false'));
   view=v;
@@ -214,6 +215,7 @@ function setHash(h){try{history.replaceState(history.state,'',h?'#'+h:location.p
 function go(target){
   if(!target)return;
   const [k,...r]=target.split(':');const v=r.join(':');
+  if(k==='brokers'){brkEx=v||'all';brkType='all';$('brkQ').value=''}
   if(k in VIEWS){closeOverlays();if(k==='home'&&location.pathname!=='/'){closeAll();A.navigate('/');return}if(k!=='home'&&view==='page'){/* drawer over the current page */}setView(k);setHash(k==='home'?'':k);if(k==='news')refreshArts();return}
   if(k==='index')return openIndex();
   if(k==='story')return openStory(v);
@@ -226,7 +228,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-go]');if(
   const a=e.target.closest('a[href^="#"]');if(a&&!a.closest('#pageFrame')){e.preventDefault();const h=a.getAttribute('href').slice(1);go(h.startsWith('tool-')?'tool:'+h.slice(5):h)}});
 document.querySelectorAll('.tab[data-v]').forEach(t=>t.onclick=()=>go(t.dataset.v));
 $('scrim').onclick=()=>{if(view==='page'||location.pathname!=='/'){closeAll();document.querySelectorAll('.tab[data-v]').forEach(t=>t.setAttribute('aria-current','false'));view='page';setHash('');}else go('home')};
-$('closeN').onclick=$('closeL').onclick=$('closeD').onclick=$('closeA').onclick=$('closeF').onclick=()=>$('scrim').onclick();
+$('closeN').onclick=$('closeL').onclick=$('closeD').onclick=$('closeA').onclick=$('closeF').onclick=$('closeB').onclick=()=>$('scrim').onclick();
 $('dkAcct').onclick=()=>go('you');
 /* ---------- glassy sidebar ---------- */
 const wideNav=()=>matchMedia('(min-width:1024px)').matches&&de.classList.contains('dk');
@@ -479,6 +481,31 @@ function idxStats(phone){
 }
 function idxCount(root){const el=root.querySelector('.ixlvl');if(!el)return;const to=+el.dataset.to,t0=performance.now(),ms=RM()?0:1400;const step=now=>{const k=ms?Math.min(1,(now-t0)/ms):1,e=1-Math.pow(1-k,3);el.textContent=idxNum(to*(.94+.06*e));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 function openIndex(){openCompare(null,IDX?IDX.cons.map(c=>c.key):null);$('cmpT').textContent='a54 Index · the top 5'}
+/* ---------- broker directory ---------- */
+let brkEx='all',brkType='all';
+const BRK_TYPES=[['all','All firms'],['Stockbroker','Stockbrokers'],['Investment bank','Investment banks'],['Bank-owned','Bank-owned'],['Digital platform','Digital']];
+const brkMono=n=>n.replace(/\(.*?\)/g,'').split(/[\s&-]+/).filter(w=>/^[A-Za-zÀ-ÿ]/.test(w)&&!/^(and|de|of|the|des|et|du)$/i.test(w)).slice(0,2).map(w=>w[0].toUpperCase()).join('')||n[0];
+const brkHost=u=>{try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}};
+function renderBrk(first){
+  const all=A.brokers||[],mk=A.brokerMarkets||[],exByCode=Object.fromEntries(D.ex.map(e=>[e.code,e]));
+  const q=$('brkQ').value.trim().toLowerCase();
+  const hit=b=>(brkType==='all'||b.type===brkType)&&(!q||(b.name+' '+b.city+' '+b.ex+' '+b.type+' '+(exByCode[b.ex]?.name||'')).toLowerCase().includes(q));
+  if(first||!$('brkHero').innerHTML){
+    const cities=new Set(all.map(b=>b.city)).size,digital=all.filter(b=>b.type==='Digital platform').length;
+    $('brkHero').innerHTML='<div class="bhtx"><span class="k">a54 Directory</span><h3>Find a licensed broker in '+mk.length+' African markets</h3><p>Every firm below is a member of its exchange. Open an account with one to buy shares on that market.</p></div><div class="bhst"><div><b>'+all.length+'</b><small>Brokers</small></div><div><b>'+mk.length+'</b><small>Exchanges</small></div><div><b>'+cities+'</b><small>Cities</small></div><div><b>'+digital+'</b><small>App-first</small></div></div>';
+  }
+  $('brkTypes').innerHTML=BRK_TYPES.map(([k,l])=>'<button type="button" data-bt="'+k+'" aria-pressed="'+(brkType===k)+'">'+l+'</button>').join('');
+  $('brkEx').innerHTML='<button type="button" data-bx="all" aria-pressed="'+(brkEx==='all')+'"><b>All</b><small>'+all.filter(hit).length+'</small></button>'+mk.map(m=>{const e=exByCode[m.ex],n=all.filter(b=>b.ex===m.ex&&hit(b)).length;return '<button type="button" data-bx="'+m.ex+'" aria-pressed="'+(brkEx===m.ex)+'" style="--h:'+exHue(m.ex)+'">'+(e?flagOf(e.countrySlug)+' ':'')+'<b>'+m.ex+'</b><small>'+n+'</small></button>'}).join('');
+  const groups=mk.filter(m=>brkEx==='all'||m.ex===brkEx).map(m=>({m,e:exByCode[m.ex],list:all.filter(b=>b.ex===m.ex&&hit(b))})).filter(g=>g.list.length);
+  let k=0;
+  $('brkList').innerHTML=groups.length?groups.map(g=>{const h=exHue(g.m.ex);
+    return '<section class="brkgrp" style="--h:'+h+'"><header><span class="bflag">'+(g.e?flagOf(g.e.countrySlug):'')+'</span><div><h4>'+esc(g.e?g.e.name:g.m.ex)+' <em>'+g.m.ex+'</em></h4><small>'+esc((g.e?g.e.city+' · ':'')+'Regulator: '+g.m.regulator+' · '+g.m.members)+'</small></div><a class="bofc" href="'+esc(g.m.official)+'" target="_blank" rel="noopener">Official list<svg viewBox="0 0 24 24"><path d="M7 17L17 7M9 7h8v8"/></svg></a></header><div class="brkgrid">'+
+      g.list.map(b=>{const d=Math.min(k++,18)*.035;return '<article class="bcard" style="animation-delay:'+d.toFixed(3)+'s"><div class="btop"><span class="bmono">'+esc(brkMono(b.name))+'</span><div class="bname"><b>'+esc(b.name)+'</b><small>'+esc(b.city)+'</small></div></div><div class="bmeta"><span class="btype t'+b.type.split(' ')[0].replace('-','')+'">'+esc(b.type)+'</span>'+(b.status?'<span class="bwarn">⚠ '+esc(b.status)+'</span>':'')+'</div>'+(b.note?'<p>'+esc(b.note)+'</p>':'<p class="dim">Member of the '+esc(g.m.ex)+'</p>')+'<div class="bact">'+(b.site?'<a class="bweb" href="'+esc(b.site)+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>'+esc(brkHost(b.site))+'</a>':'')+'<a class="bver" href="'+esc(g.m.official)+'" target="_blank" rel="noopener">Verify<svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg></a></div></article>'}).join('')+'</div></section>'}).join(''):'<p class="brkempty">No broker matches “'+esc(q)+'”. Try a city, an exchange code like NGX, or clear the filters.</p>';
+}
+$('brkTypes').onclick=e=>{const b=e.target.closest('[data-bt]');if(!b)return;brkType=b.dataset.bt;renderBrk()};
+$('brkEx').onclick=e=>{const b=e.target.closest('[data-bx]');if(!b)return;brkEx=b.dataset.bx;renderBrk();$('brk').querySelector('.dbody').scrollTo({top:$('brkEx').offsetTop-12,behavior:'smooth'})};
+$('brkQ').oninput=()=>renderBrk();
+$('pgBrk').onclick=()=>go('brokers:'+(curEx||''));
 /* ---------- You: portfolio & watchlist ---------- */
 const SAMPLE={name:'Guest investor',holdings:[{k:'NSE:SCOM',q:40000},{k:'JSE:NPN',q:60},{k:'GSE:MTNGH',q:50000},{k:'CSE:ATW',q:150},{k:'NGX:GTCO',q:120000},{k:'JSE:GFI',q:300}]};
 const you=()=>store.get('a54-you',SAMPLE);
