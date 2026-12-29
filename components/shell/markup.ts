@@ -66,6 +66,7 @@ export const SHELL_MARKUP = String.raw`
     <button class="tab gi" data-v="home" data-tip="Home" aria-current="page"><span class="ic"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg></span><span class="gl">Home</span></button>
     <button class="tab gi" data-v="news" data-tip="News"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 5h13v14a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v10a2 2 0 0 1-4 0"/><path d="M7 9h7M7 13h7M7 17h4"/></svg><span class="badge" id="newsBadge" hidden></span></span><span class="gl">News</span></button>
     <button class="tab gi" data-v="markets" data-tip="Markets"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg></span><span class="gl">Markets</span></button>
+    <button class="tab gi" data-v="brokers" data-tip="Brokers"><span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7M3 12.5h18"/></svg></span><span class="gl">Broker directory</span></button>
     <button class="tab gi" data-v="fx" data-tip="FX"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3.5-3.5M20 16H6l3.5 3.5"/></svg></span><span class="gl">Exchange rates</span></button>
     <p class="gsec">Workspace</p>
     <button class="tab gi" data-v="library" data-tip="Library"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4v16M9.5 4v16M14 5l4.5 15"/></svg></span><span class="gl">Library</span></button>
@@ -108,7 +109,7 @@ export const SHELL_MARKUP = String.raw`
   </div>
   <div class="pgv" id="pgCarV" hidden>
     <header class="pgh2"><button class="pgback" id="pgBack" type="button" aria-label="Back to exchanges"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Exchanges</span></button>
-      <span class="pgi sm" id="pgIco" aria-hidden="true"></span><div class="pgtt"><h2 id="pgName"></h2><p id="pgSub"></p></div></header>
+      <span class="pgi sm" id="pgIco" aria-hidden="true"></span><div class="pgtt"><h2 id="pgName"></h2><p id="pgSub"></p></div><button class="pgbrk" id="pgBrk" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7"/></svg>Brokers</button></header>
     <div class="pgcar" id="pgCar" aria-roledescription="carousel"></div>
     <div class="pgdots" id="pgDots" aria-hidden="true"></div>
   </div>
@@ -185,6 +186,19 @@ export const SHELL_MARKUP = String.raw`
 </section>
 
 <!-- ============ Exchange rates ============ -->
+<section class="drawer brkd" id="brk" role="dialog" aria-modal="true" aria-labelledby="brkT" aria-hidden="true">
+  <div class="lhead"><span class="grab"></span><h2 id="brkT">Broker directory<small>Licensed stockbrokers on the 15 exchanges a54 follows</small></h2><button class="x" id="closeB" aria-label="Close">×</button></div>
+  <div class="dbody">
+    <div class="brkhero" id="brkHero"></div>
+    <div class="brkbar">
+      <label class="srch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="brkQ" type="search" placeholder="Search a broker, city or exchange" aria-label="Search brokers"></label>
+      <div class="brktypes" id="brkTypes" role="group" aria-label="Type of firm"></div>
+    </div>
+    <div class="brkex" id="brkEx" role="group" aria-label="Exchange"></div>
+    <div class="brklist" id="brkList"></div>
+    <p class="brknote">Compiled in December 2026 from the member lists published by each exchange or its regulator, and from exchange broker rankings. Licences change: always confirm a firm on the official list before opening an account. a54 is not paid by any firm listed here and this is not investment advice.</p>
+  </div>
+</section>
 <section class="drawer" id="fxd" role="dialog" aria-modal="true" aria-labelledby="fxT" aria-hidden="true">
   <div class="lhead"><span class="grab"></span><h2 id="fxT">Exchange rates<small id="fxS">US dollar against Africa's currencies</small></h2><button class="x" id="closeF" aria-label="Close">×</button></div>
   <div class="dbody">
