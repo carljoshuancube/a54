@@ -97,7 +97,9 @@ function buildSlides(){
   const g=[...D.stocks].sort((a,b)=>b.change24h-a.change24h)[0];
   const c=[...D.com].sort((a,b)=>Math.abs(b.change24h)-Math.abs(a.change24h))[0];
   const cap=D.ex.reduce((s,e)=>s+e.marketCapUsdBn,0),wy=D.ex.reduce((s,e)=>s+e.ytdUsd*e.marketCapUsdBn,0)/cap;
+  computeIndex();
   slides=[
+    ...(IDX?[{idx:true,k:'a54 Index',t:'a54 Index',p:'',hue:'var(--A)',art:{series:IDX.hist},btn:['See the top 5','index']}]:[]),
     {k:'Market pulse',t:'African markets are '+(wy>=0?'up ':'down ')+F.fmtNumber(Math.abs(wy),1)+'% this year in dollars',p:D.ex.filter(e=>e.change24h>0).length+' of '+D.ex.length+' exchanges higher today · combined cap $'+(cap/1000).toFixed(2)+'tn',hue:'var(--A)',art:{series:series('a54-composite',1000*(1+wy/100),wy*1.1,60),map:true},btn:['Open exchange map','tool:map']},
     ...D.arts.slice(0,3).map(a=>({k:a.category,t:a.headline,p:a.dek,hue:HUES[a.category],img:a.coverImage,feat:a.featured,art:{series:series(a.id,100,8),emoji:a.countryTags.slice(0,3).map(flagOf).join(' ')},btn:['Read story','story:'+a.slug]})),
     {k:'Top gainer',t:g.name+' '+(g.change24h>=0?'jumps ':'slips ')+F.fmtNumber(Math.abs(g.change24h))+'%',p:g.exchangeCode+' · '+g.sector+' · '+g.currency+' '+F.fmtPrice(g.price),hue:HUES[g.sector],art:{series:series(g.ticker,g.price,g.ytd),big:g.ticker},btn:['View stock','stock:'+stockKey(g)]},
@@ -107,8 +109,8 @@ function buildSlides(){
 const imgTag=(src,h)=>'<img src="'+esc(src)+'" alt="" style="display:block;width:100%;height:100%;min-height:'+h+'px;object-fit:cover">';
 function renderHome(){
   buildSlides();
-  const fi=slides.findIndex(x=>x.feat);if(fi>0)slides.unshift(...slides.splice(fi,1));
-  $('dkSlides').innerHTML=slides.map((s,i)=>'<div class="dks'+(i===si?' on':'')+'"><div class="bg">'+(s.img?imgTag(s.img,560):art({hue:s.hue,h:560,...s.art,big:s.art.big}))+'</div><div class="poster">'+(s.img?imgTag(s.img,300):art({hue:s.hue,h:300,series:s.art.series,big:s.art.big,bigS:70,bigY:90,emoji:s.art.emoji}))+'</div></div>').join('');
+  const fi=slides.findIndex(x=>x.feat);if(fi>0)slides.splice(slides[0]&&slides[0].idx?1:0,0,...slides.splice(fi,1));
+  $('dkSlides').innerHTML=slides.map((s,i)=>(s.idx?'<div class="dks idx'+(i===si?' on':'')+'"><div class="bg">'+art({hue:s.hue,h:560,series:IDX.hist})+'</div><div class="poster ixp"><div class="ixph"><span>a54 Index · 30 days</span><b class="'+(IDX.m30>=0?'cu':'cd')+'">'+idxArrow(IDX.m30)+' '+F.fmtNumber(Math.abs(IDX.m30),2)+'%</b></div>'+idxSpark(460,170,'ixsp')+'<ul class="ixcons">'+idxCons()+'</ul></div></div>':'<div class="dks'+(i===si?' on':'')+'"><div class="bg">'+(s.img?imgTag(s.img,560):art({hue:s.hue,h:560,...s.art,big:s.art.big}))+'</div><div class="poster">'+(s.img?imgTag(s.img,300):art({hue:s.hue,h:300,series:s.art.series,big:s.art.big,bigS:70,bigY:90,emoji:s.art.emoji}))+'</div></div>')).join('');
   $('dkPips').innerHTML=slides.map((s,i)=>'<button type="button" aria-label="Slide '+(i+1)+'" aria-current="'+(i===si)+'"></button>').join('');
   showSlide(si);
   $('dkNews').innerHTML=D.arts.slice(0,4).map(a=>'<button class="dkcard" data-go="story:'+esc(a.slug)+'"><span class="im">'+art({hue:HUES[a.category],h:250,series:series(a.id,100,6),emoji:a.countryTags.slice(0,3).map(flagOf).join(' '),emoS:34,emoY:50})+'<span class="tagc">'+esc(a.category)+'</span></span><b>'+esc(a.headline)+'</b><small>'+a.readingMinutes+' min read</small></button>').join('');
@@ -121,6 +123,8 @@ function showSlide(i){
   si=(i+slides.length)%slides.length;const s=slides[si];
   [...$('dkSlides').children].forEach((el,j)=>el.classList.toggle('on',j===si));
   [...$('dkPips').children].forEach((el,j)=>el.setAttribute('aria-current',String(j===si)));
+  $('dkHtx').classList.toggle('ix',!!s.idx);
+  if(s.idx&&IDX){$('dkHtx').innerHTML='<span class="k">a54 Index · Top 5 African stocks</span><div class="ixbig"><b class="ixlvl" data-to="'+IDX.level.toFixed(2)+'">'+idxNum(IDX.level)+'</b><span class="ixchg '+(IDX.day>=0?'cu':'cd')+'">'+idxArrow(IDX.day)+' '+F.fmtNumber(Math.abs(IDX.points),2)+' pts<br>'+(IDX.day>=0?'+':'−')+F.fmtNumber(Math.abs(IDX.day),2)+'% today</span></div><div class="ixstats">'+idxStats()+'</div><div class="dkbtns"><button class="dkbtn main" data-go="index"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 4-7 5 5"/></svg>See the top 5 on one chart</button><button class="dkbtn" data-go="markets">All markets</button></div><p class="ixnote">Largest 5 companies by market value across the '+D.ex.length+' exchanges a54 follows · weighted by size · 1,000 points on 1 January</p>';idxCount($('dkHtx'))}else
   $('dkHtx').innerHTML='<span class="k">'+esc(s.k)+'</span><h1>'+esc(s.t)+'</h1><p>'+esc(s.p)+'</p><div class="dkbtns"><button class="dkbtn main" data-go="'+esc(s.btn[1])+'"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>'+esc(s.btn[0])+'</button><button class="dkbtn" data-go="news">All news</button></div>';
   $('dkHtx').style.animation='none';void $('dkHtx').offsetWidth;$('dkHtx').style.animation='';
   clearTimeout(slideT);if(!$('dkHero').classList.contains('paused'))slideT=setTimeout(()=>showSlide(si+1),7000);
@@ -136,11 +140,13 @@ function hlShow(i){
   [...$('hlSlides').children].forEach((el,j)=>{el.classList.toggle('on',j===phi);el.setAttribute('aria-hidden',String(j!==phi));el.tabIndex=j===phi?0:-1});
   [...$('hlDots').children].forEach((el,j)=>el.setAttribute('aria-current',String(j===phi)));
   $('count').textContent=String(phi+1).padStart(2,'0')+' / '+String(hlList.length).padStart(2,'0');
+  const cur=$('hlSlides').children[phi];if(cur&&cur.classList.contains('idx'))idxCount(cur);
   clearInterval(phT);phT=setInterval(()=>hlShow(phi+1),6500);
 }
 function renderPhoneHome(){
-  hlList=D.arts.slice(0,6);
-  $('hlSlides').innerHTML=hlList.map(a=>'<article class="hls" data-go="story:'+esc(a.slug)+'" role="button" aria-label="'+esc(a.headline)+'"><div class="hlbg">'+newsArt(a,520)+'</div><div class="hltx"><span class="hlk">'+esc(a.category)+(a.featured?' · Featured':'')+'</span><h2>'+esc(a.headline)+'</h2><p>'+esc(a.dek)+'</p><span class="hlgo">Read story <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></article>').join('')||'<p class="empty">No stories yet.</p>';
+  computeIndex();
+  hlList=(IDX?[{idx:true}]:[]).concat(D.arts.slice(0,6));
+  $('hlSlides').innerHTML=hlList.map(a=>a.idx?'<article class="hls idx" data-go="index" role="button" aria-label="a54 Index, '+esc(idxNum(IDX.level))+' points, '+esc(pct(IDX.day))+' today"><div class="hlbg">'+idxSpark(480,360,'ixbgsp')+'</div><div class="hltx"><span class="hlk">a54 Index · Top 5 African stocks</span><b class="ixlvl" data-to="'+IDX.level.toFixed(2)+'">'+idxNum(IDX.level)+'</b><span class="ixchg '+(IDX.day>=0?'cu':'cd')+'">'+idxArrow(IDX.day)+' '+F.fmtNumber(Math.abs(IDX.points),2)+' pts · '+(IDX.day>=0?'+':'−')+F.fmtNumber(Math.abs(IDX.day),2)+'% today</span><div class="ixstats">'+idxStats(true)+'</div><ul class="ixcons">'+idxCons()+'</ul><span class="hlgo">See the top 5 on one chart <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></article>':'<article class="hls" data-go="story:'+esc(a.slug)+'" role="button" aria-label="'+esc(a.headline)+'"><div class="hlbg">'+newsArt(a,520)+'</div><div class="hltx"><span class="hlk">'+esc(a.category)+(a.featured?' · Featured':'')+'</span><h2>'+esc(a.headline)+'</h2><p>'+esc(a.dek)+'</p><span class="hlgo">Read story <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></div></article>').join('')||'<p class="empty">No stories yet.</p>';
   $('hlDots').innerHTML=hlList.map((a,i)=>'<button type="button" aria-label="Headline '+(i+1)+'"></button>').join('');
   hlShow(Math.min(phi,hlList.length-1));
   renderTickers();
@@ -209,6 +215,7 @@ function go(target){
   if(!target)return;
   const [k,...r]=target.split(':');const v=r.join(':');
   if(k in VIEWS){closeOverlays();if(k==='home'&&location.pathname!=='/'){closeAll();A.navigate('/');return}if(k!=='home'&&view==='page'){/* drawer over the current page */}setView(k);setHash(k==='home'?'':k);if(k==='news')refreshArts();return}
+  if(k==='index')return openIndex();
   if(k==='story')return openStory(v);
   if(k==='stock')return openStock(v);
   if(k==='ex'){closeOverlays();setView('markets');setHash('markets');return openEx(v)}
@@ -367,8 +374,9 @@ let cmpSel=[],cmpData=[],cmpGeo=null;
 const ctone=v=>v>0?'cu':v<0?'cd':'';
 const cmpHist=s=>{const h=series(s.ticker,s.price,Math.max(-60,Math.min(120,s.ytd/3)));return h.map(v=>(v/h[0]-1)*100)};
 function cmpDefault(){const w=watchlist().map(t=>D.stocks.find(s=>s.ticker===t)).filter(Boolean).map(stockKey);const top=[...D.stocks].sort((a,b)=>b.marketCapUsdM-a.marketCapUsdM).map(stockKey);return [...new Set([...w,...top])].slice(0,CMP_MAX)}
-function openCompare(first){
-  cmpSel=(store.get(CMP_KEY,null)||cmpDefault()).filter(k=>findStock(k));
+function openCompare(first,list){
+  $('cmpT').textContent='Compare stocks';
+  cmpSel=(list||store.get(CMP_KEY,null)||cmpDefault()).filter(k=>findStock(k));
   if(first)cmpSel=[first,...cmpSel.filter(k=>k!==first)].slice(0,CMP_MAX);
   $('cmpQ').value='';$('cmpm').classList.add('on');$('cmpm').setAttribute('aria-hidden','false');
   requestAnimationFrame(()=>{cmpChips();cmpResults();cmpRender(true)});setTimeout(()=>$('cmpX').focus({preventScroll:true}),250);
@@ -430,6 +438,47 @@ $('cmpChips').onclick=e=>{const r=e.target.closest('[data-rm]');if(r){cmpSel=cmp
 $('cmpChart').addEventListener('pointermove',cmpPoint);$('cmpChart').addEventListener('pointerdown',cmpPoint);
 $('cmpChart').addEventListener('pointerleave',e=>{if(e.pointerType==='mouse'){$('cmpTip').hidden=true;const g=$('cmpX0');if(g)g.style.display='none'}});
 addEventListener('resize',()=>{if($('cmpm').classList.contains('on'))cmpRender(false)});
+/* ---------- a54 Index: the 5 largest listed companies across the exchanges a54 follows ---------- */
+const IDX_BASE=1000;   // 1,000 points at the start of the year
+let IDX=null;
+function computeIndex(){
+  const top=[...D.stocks].filter(s=>s.marketCapUsdM>0).sort((a,b)=>b.marketCapUsdM-a.marketCapUsdM).slice(0,5);
+  if(top.length<2){IDX=null;return null}
+  const cap=top.reduce((t,s)=>t+s.marketCapUsdM,0);
+  const cons=top.map((s,i)=>{const h=series(s.ticker,s.price,Math.max(-60,Math.min(120,s.ytd/3)));return {s,key:stockKey(s),w:s.marketCapUsdM/cap,h,c:CMP_COL[i]}});
+  const day=cons.reduce((t,c)=>t+c.w*c.s.change24h,0),ytd=cons.reduce((t,c)=>t+c.w*c.s.ytd,0);
+  const level=IDX_BASE*(1+ytd/100),prev=level/(1+day/100);
+  const n=cons[0].h.length;
+  const hist=Array.from({length:n},(_,t)=>level*cons.reduce((sum,c)=>sum+c.w*(c.h[t]/c.h[n-1]),0));
+  const m30=(hist[n-1]/hist[0]-1)*100;
+  const byDay=[...cons].sort((a,b)=>b.s.change24h-a.s.change24h);
+  const exs=[...new Set(top.map(s=>s.exchangeCode))];
+  IDX={cons,level,points:level-prev,day,ytd,m30,hi:Math.max(...hist),lo:Math.min(...hist),hist,capM:cap,best:byDay[0],worst:byDay[byDay.length-1],up:cons.filter(c=>c.s.change24h>0).length,exs};
+  return IDX;
+}
+const idxNum=v=>F.fmtNumber(v,2);
+const idxArrow=v=>v>0?'▲':v<0?'▼':'•';
+function idxSpark(w,h,cls){
+  if(!IDX)return '';const H=IDX.hist,mn=Math.min(...H),mx=Math.max(...H),r=mx-mn||1,n=H.length;
+  const pts=H.map((v,i)=>[(i/(n-1)*w).toFixed(1),(6+(1-(v-mn)/r)*(h-12)).toFixed(1)]);const d='M'+pts.map(p=>p.join(',')).join('L');
+  const col=IDX.m30>=0?'#34d399':'#f87171';
+  return '<svg class="'+cls+'" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="'+cls+'G" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="'+col+'" stop-opacity=".4"/><stop offset="1" stop-color="'+col+'" stop-opacity="0"/></linearGradient></defs><path d="'+d+'L'+w+','+h+'L0,'+h+'Z" fill="url(#'+cls+'G)"/><path class="ixl" d="'+d+'" pathLength="1" fill="none" stroke="'+col+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>';
+}
+function idxCons(limit){
+  return IDX.cons.slice(0,limit||5).map(c=>'<li style="--c:'+c.c+'"><i></i><b>'+esc(c.s.ticker)+'</b><small>'+esc(c.s.exchangeCode)+'</small><span class="w">'+F.fmtNumber(c.w*100,1)+'%</span><em class="'+(c.s.change24h>=0?'cu':'cd')+'">'+idxArrow(c.s.change24h)+' '+F.fmtNumber(Math.abs(c.s.change24h),2)+'%</em></li>').join('');
+}
+function idxStats(phone){
+  const st=(lab,val,cls)=>'<div><small>'+lab+'</small><b'+(cls?' class="'+cls+'"':'')+'>'+val+'</b></div>';
+  if(phone)return st('This year',idxArrow(IDX.ytd)+' '+F.fmtNumber(Math.abs(IDX.ytd),1)+'%',IDX.ytd>=0?'cu':'cd')+st('30 days',idxArrow(IDX.m30)+' '+F.fmtNumber(Math.abs(IDX.m30),1)+'%',IDX.m30>=0?'cu':'cd')+st('Rising',IDX.up+' of '+IDX.cons.length);
+  return st('This year',idxArrow(IDX.ytd)+' '+F.fmtNumber(Math.abs(IDX.ytd),2)+'%',IDX.ytd>=0?'cu':'cd')+
+    st('30 days',idxArrow(IDX.m30)+' '+F.fmtNumber(Math.abs(IDX.m30),2)+'%',IDX.m30>=0?'cu':'cd')+
+    st('30-day range',F.fmtNumber(IDX.lo,0)+' – '+F.fmtNumber(IDX.hi,0))+
+    st('Combined value','$'+F.fmtCompact(IDX.capM*1e6))+
+    st('Rising today',IDX.up+' of '+IDX.cons.length)+
+    st('Best today',esc(IDX.best.s.ticker)+' '+idxArrow(IDX.best.s.change24h)+' '+F.fmtNumber(Math.abs(IDX.best.s.change24h),2)+'%',IDX.best.s.change24h>=0?'cu':'cd');
+}
+function idxCount(root){const el=root.querySelector('.ixlvl');if(!el)return;const to=+el.dataset.to,t0=performance.now(),ms=RM()?0:1400;const step=now=>{const k=ms?Math.min(1,(now-t0)/ms):1,e=1-Math.pow(1-k,3);el.textContent=idxNum(to*(.94+.06*e));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
+function openIndex(){openCompare(null,IDX?IDX.cons.map(c=>c.key):null);$('cmpT').textContent='a54 Index · the top 5'}
 /* ---------- You: portfolio & watchlist ---------- */
 const SAMPLE={name:'Guest investor',holdings:[{k:'NSE:SCOM',q:40000},{k:'JSE:NPN',q:60},{k:'GSE:MTNGH',q:50000},{k:'CSE:ATW',q:150},{k:'NGX:GTCO',q:120000},{k:'JSE:GFI',q:300}]};
 const you=()=>store.get('a54-you',SAMPLE);
